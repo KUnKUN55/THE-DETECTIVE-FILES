@@ -24,6 +24,10 @@
 | `portrait-clara.jpg` | ภาพถ่าย คลาร่า แวนซ์ | Original AI-Generated Asset for this Project |
 | `portrait-lucy.svg` | ภาพสเก็ตช์พยาน ลูซี ธอร์น (Archival Witness Plate) | Original Vector Artwork for this Project |
 | `portrait-mercer.jpg` | ภาพถ่าย โธมัส เมอร์เซอร์ | Original AI-Generated Asset for this Project |
+| `railway-station-noir.jpg` | สถานีรถไฟเก่าแอชฟอร์ดยามค่ำคืน (Case 03 & 09) | Original AI-Generated Asset for this Project |
+| `royal-theatre-noir.jpg` | โรงละครหลวงแอชฟอร์ด (Case 09) | Original AI-Generated Asset for this Project |
+| `archives-museum-noir.jpg` | หอจดหมายเหตุและพิพิธภัณฑ์แอชฟอร์ด (Case 10 & 12) | Original AI-Generated Asset for this Project |
+| `portraitCatalog.ts` | ภาพบุคคลแนว Editorial Noir SVG สำหรับตัวละครคดี 02–12 | Original Procedural Vector Artwork for this Project |
 
 ### Archival Documentary Evidence & Floorplans
 เอกสารหลักฐานที่มีข้อความทั้งหมด (พินัยกรรม Codicil, สำเนาคาร์บอน, รายงานชันสูตร, ผลพิษวิทยา, บันทึกสายโทรศัพท์, ใบเสร็จ, ข่าวตัดหนังสือพิมพ์ปี 1979, แผนผังสถาปัตยกรรมคฤหาสน์, สมุดบัญชีลับ) ถูกสร้างด้วยระบบ **HTML/SVG Archival Document Renderer** เฉพาะของโปรเจกต์ เพื่อให้ตัวอักษรภาษาไทยและอังกฤษคมชัด 100% และซูมตรวจสอบจุดพิรุธได้จริง

@@ -2,12 +2,13 @@ import {
   CaseDefinition,
   CaseProgressState,
   CityLocation,
+  LocationInspectionPoint,
   PuzzleDefinition,
   ResolutionSubmission,
 } from '../types/game';
 
 export function normalizeAnswer(raw: string): string {
-  return raw.trim().toUpperCase().replace(/[\s\-:]+/g, '');
+  return raw.trim().toUpperCase().replace(/[\s\-:.,]+/g, '');
 }
 
 export function verifyPuzzleAnswer(puzzle: PuzzleDefinition, userInput: string): boolean {
@@ -15,6 +16,41 @@ export function verifyPuzzleAnswer(puzzle: PuzzleDefinition, userInput: string):
   if (!normalized) return false;
   const targets = [puzzle.correctAnswer, ...(puzzle.acceptedAliases ?? [])].map(normalizeAnswer);
   return targets.includes(normalized);
+}
+
+/** Resolves active inspection points for a specific case at a given city location */
+export function getLocationInspectionForCase(
+  caseDef: CaseDefinition,
+  location: CityLocation
+): {
+  active: boolean;
+  narrative?: string;
+  points: LocationInspectionPoint[];
+  associatedCharacterIds?: string[];
+} {
+  if (caseDef.locationInspections) {
+    const ov = caseDef.locationInspections[location.id];
+    if (ov) {
+      return {
+        active: true,
+        narrative: ov.narrative,
+        points: ov.points,
+        associatedCharacterIds: ov.associatedCharacterIds,
+      };
+    }
+    return { active: false, points: [] };
+  }
+
+  // Fallback for Case 01 legacy fields on CityLocation
+  if (caseDef.id === 'case-01-locked-room' && location.activeInCase01) {
+    return {
+      active: true,
+      narrative: location.inspectionNarrative,
+      points: location.inspectionPoints ?? [],
+      associatedCharacterIds: location.associatedCharacterIds,
+    };
+  }
+  return { active: false, points: [] };
 }
 
 export function evaluateCaseResolution(
@@ -83,7 +119,6 @@ export function evaluateCaseResolution(
     };
   });
 
-  // Bonus evaluation for evidence discovery completeness (does not penalize speed)
   const totalEvidence = caseDef.evidence.length;
   const discoveredSet = new Set(progress.discoveredEvidenceIds);
   const missedIds = caseDef.evidence.filter((e) => !discoveredSet.has(e.id)).map((e) => e.id);
@@ -129,7 +164,7 @@ export interface ContentValidationReport {
 
 /**
  * Automated Content Integrity & Reachability Validator (Part 19 QA Specification).
- * Ensures zero broken IDs, zero unreachable clues, and deterministic puzzle solutions.
+ * Works dynamically across all 12 campaign cases.
  */
 export function validateCaseContent(
   caseDef: CaseDefinition,
@@ -141,56 +176,77 @@ export function validateCaseContent(
   const locationIds = new Set(locations.map((l) => l.id));
 
   if (evidenceIds.size !== caseDef.evidence.length) {
-    errors.push('Duplicate evidence ID detected.');
+    errors.push(`[${caseDef.id}] Duplicate evidence ID detected.`);
   }
   if (characterIds.size !== caseDef.characters.length) {
-    errors.push('Duplicate character ID detected.');
+    errors.push(`[${caseDef.id}] Duplicate character ID detected.`);
   }
   if (!locationIds.has(caseDef.primaryLocationId)) {
-    errors.push(`Primary location ${caseDef.primaryLocationId} not found in Ashford City atlas.`);
+    errors.push(`[${caseDef.id}] Primary location ${caseDef.primaryLocationId} not found in Ashford City.`);
   }
 
-  // Validate all references inside evidence
+  // Validate locationInspections keys & unlock IDs
+  if (caseDef.locationInspections) {
+    for (const [locId, ov] of Object.entries(caseDef.locationInspections)) {
+      if (!locationIds.has(locId)) {
+        errors.push(`[${caseDef.id}] locationInspections references unknown locationId ${locId}`);
+      }
+      for (const pt of ov.points) {
+        for (const eid of pt.unlocksEvidenceIds) {
+          if (!evidenceIds.has(eid)) {
+            errors.push(`[${caseDef.id}] Inspection ${pt.id} unlocks unknown evidence ${eid}`);
+          }
+        }
+      }
+      for (const cid of ov.associatedCharacterIds ?? []) {
+        if (!characterIds.has(cid)) {
+          errors.push(`[${caseDef.id}] locationInspections[${locId}] references unknown character ${cid}`);
+        }
+      }
+    }
+  }
+
+  // Validate evidence references
   for (const ev of caseDef.evidence) {
     if (!locationIds.has(ev.locationId)) {
-      errors.push(`Evidence ${ev.id} references unknown locationId ${ev.locationId}`);
+      errors.push(`[${caseDef.id}] Evidence ${ev.id} references unknown locationId ${ev.locationId}`);
     }
     for (const cid of ev.relatedCharacterIds) {
       if (!characterIds.has(cid)) {
-        errors.push(`Evidence ${ev.id} references unknown characterId ${cid}`);
+        errors.push(`[${caseDef.id}] Evidence ${ev.id} references unknown characterId ${cid}`);
       }
     }
     for (const lid of ev.relatedLocationIds) {
       if (!locationIds.has(lid)) {
-        errors.push(`Evidence ${ev.id} references unknown relatedLocationId ${lid}`);
+        errors.push(`[${caseDef.id}] Evidence ${ev.id} references unknown relatedLocationId ${lid}`);
       }
     }
     for (const eid of ev.relatedEvidenceIds) {
       if (!evidenceIds.has(eid)) {
-        errors.push(`Evidence ${ev.id} references unknown relatedEvidenceId ${eid}`);
+        errors.push(`[${caseDef.id}] Evidence ${ev.id} references unknown relatedEvidenceId ${eid}`);
       }
     }
   }
 
-  // Validate character interrogation and reaction references
+  // Validate characters
   for (const ch of caseDef.characters) {
     for (const topic of ch.topics) {
       if (topic.requiresEvidenceId && !evidenceIds.has(topic.requiresEvidenceId)) {
-        errors.push(`Topic ${topic.id} requires unknown evidence ${topic.requiresEvidenceId}`);
+        errors.push(`[${caseDef.id}] Topic ${topic.id} requires unknown evidence ${topic.requiresEvidenceId}`);
       }
       for (const uid of topic.unlocksEvidenceIds ?? []) {
         if (!evidenceIds.has(uid)) {
-          errors.push(`Topic ${topic.id} unlocks unknown evidence ${uid}`);
+          errors.push(`[${caseDef.id}] Topic ${topic.id} unlocks unknown evidence ${uid}`);
         }
       }
     }
     for (const reaction of ch.evidenceReactions) {
       if (!evidenceIds.has(reaction.evidenceId)) {
-        errors.push(`Reaction on ${ch.id} references unknown evidence ${reaction.evidenceId}`);
+        errors.push(`[${caseDef.id}] Reaction on ${ch.id} references unknown evidence ${reaction.evidenceId}`);
       }
       for (const uid of reaction.unlocksEvidenceIds ?? []) {
         if (!evidenceIds.has(uid)) {
-          errors.push(`Reaction on ${ch.id} unlocks unknown evidence ${uid}`);
+          errors.push(`[${caseDef.id}] Reaction on ${ch.id} unlocks unknown evidence ${uid}`);
         }
       }
     }
@@ -200,30 +256,30 @@ export function validateCaseContent(
   for (const p of caseDef.puzzles) {
     for (const rid of p.requiredEvidenceIds) {
       if (!evidenceIds.has(rid)) {
-        errors.push(`Puzzle ${p.id} requires unknown evidence ${rid}`);
+        errors.push(`[${caseDef.id}] Puzzle ${p.id} requires unknown evidence ${rid}`);
       }
     }
     for (const uid of p.unlocksEvidenceIds) {
       if (!evidenceIds.has(uid)) {
-        errors.push(`Puzzle ${p.id} unlocks unknown evidence ${uid}`);
+        errors.push(`[${caseDef.id}] Puzzle ${p.id} unlocks unknown evidence ${uid}`);
       }
     }
     if (!verifyPuzzleAnswer(p, p.correctAnswer)) {
-      errors.push(`Puzzle ${p.id} fails self-verification on its own correctAnswer.`);
+      errors.push(`[${caseDef.id}] Puzzle ${p.id} fails self-verification.`);
     }
   }
 
-  // Fixed-point reachability simulation from initial evidence + active locations + interrogations + puzzles
+  // Fixed-point reachability simulation
   const reachable = new Set<string>(
     caseDef.evidence.filter((e) => e.initialDiscovered).map((e) => e.id)
   );
   let changed = true;
   while (changed) {
     changed = false;
-    // Active locations unlock inspection points
     for (const loc of locations) {
-      if (!loc.activeInCase01) continue;
-      for (const pt of loc.inspectionPoints ?? []) {
+      const info = getLocationInspectionForCase(caseDef, loc);
+      if (!info.active) continue;
+      for (const pt of info.points) {
         for (const eid of pt.unlocksEvidenceIds) {
           if (!reachable.has(eid)) {
             reachable.add(eid);
@@ -232,7 +288,6 @@ export function validateCaseContent(
         }
       }
     }
-    // Interrogations
     for (const ch of caseDef.characters) {
       for (const t of ch.topics) {
         if (!t.requiresEvidenceId || reachable.has(t.requiresEvidenceId)) {
@@ -255,7 +310,6 @@ export function validateCaseContent(
         }
       }
     }
-    // Puzzles
     for (const p of caseDef.puzzles) {
       if (p.requiredEvidenceIds.every((id) => reachable.has(id))) {
         for (const eid of p.unlocksEvidenceIds) {
@@ -272,7 +326,7 @@ export function validateCaseContent(
     .map((e) => e.id)
     .filter((id) => !reachable.has(id));
   if (unreachableEvidenceIds.length > 0) {
-    errors.push(`Unreachable evidence detected: ${unreachableEvidenceIds.join(', ')}`);
+    errors.push(`[${caseDef.id}] Unreachable evidence: ${unreachableEvidenceIds.join(', ')}`);
   }
 
   // Validate resolution questions
@@ -280,14 +334,14 @@ export function validateCaseContent(
     if (q.kind === 'single-character') {
       for (const cid of q.correctIds ?? []) {
         if (!characterIds.has(cid)) {
-          errors.push(`Resolution question ${q.id} references unknown character ${cid}`);
+          errors.push(`[${caseDef.id}] Resolution ${q.id} references unknown character ${cid}`);
         }
       }
     }
     if (q.kind === 'multi-evidence') {
       for (const eid of q.correctIds ?? []) {
         if (!evidenceIds.has(eid)) {
-          errors.push(`Resolution question ${q.id} references unknown evidence ${eid}`);
+          errors.push(`[${caseDef.id}] Resolution ${q.id} references unknown evidence ${eid}`);
         }
       }
     }

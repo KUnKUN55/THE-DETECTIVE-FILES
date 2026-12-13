@@ -24,17 +24,19 @@ export const PuzzlesAndHintsPanel: React.FC<Props> = ({ caseDef, progress }) => 
   const { solvePuzzle, revealHint, openEvidenceViewer, setActiveTab } = useGameStore();
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [caesarShift, setCaesarShift] = useState<number>(3);
+  const [caesarShifts, setCaesarShifts] = useState<Record<string, number>>({});
   const [showHintDrawer, setShowHintDrawer] = useState(false);
 
-  const cipherPreview = 'YHVSHUD'
-    .split('')
-    .map((ch) => {
-      const idx = ALPHABET.indexOf(ch);
-      if (idx === -1) return ch;
-      return ALPHABET[(idx - caesarShift + 26) % 26];
-    })
-    .join('');
+  const decodeCaesar = (cipher: string, shift: number) =>
+    cipher
+      .toUpperCase()
+      .split('')
+      .map((ch) => {
+        const idx = ALPHABET.indexOf(ch);
+        if (idx === -1) return ch;
+        return ALPHABET[(idx - shift + 26) % 26];
+      })
+      .join('');
 
   const handleSubmit = (puzzleId: string) => {
     const val = inputs[puzzleId] ?? '';
@@ -215,46 +217,57 @@ export const PuzzlesAndHintsPanel: React.FC<Props> = ({ caseDef, progress }) => 
                   })}
                 </div>
 
-                {/* Interactive Caesar Cipher Wheel Tool for puzzle-cipher-vespera */}
-                {puzzle.id === 'puzzle-cipher-vespera' && !isLocked && (
+                {/* Interactive Caesar Cipher Wheel Tool for any cipher puzzle with cipherText */}
+                {(puzzle.cipherText || puzzle.id === 'puzzle-cipher-vespera') && !isLocked && (
                   <div className="rounded-lg bg-charcoal-950/90 border border-brass-500/30 p-3.5 space-y-2.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-mono text-brass-300">
-                        เครื่องมือช่วยหมุนรหัส Caesar Wheel (ทดลองเลื่อนค่า Shift)
-                      </span>
-                      <span className="font-mono text-amber-300 font-semibold">
-                        Shift -{caesarShift}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={25}
-                      value={caesarShift}
-                      onChange={(e) => {
-                        audioEngine.playSfx('safe-dial');
-                        setCaesarShift(Number(e.target.value));
-                      }}
-                      className="w-full accent-brass-500"
-                    />
-                    <div className="flex items-center justify-between font-mono text-sm bg-charcoal-900 px-3 py-2 rounded border border-charcoal-700">
-                      <span className="text-parchment-400">Y H V S H U D</span>
-                      <span className="text-brass-400">→</span>
-                      <span className="text-emerald-300 font-bold tracking-[0.25em]">
-                        {cipherPreview}
-                      </span>
-                    </div>
+                    {(() => {
+                      const rawCipher = puzzle.cipherText ?? 'YHVSHUD';
+                      const shiftVal = caesarShifts[puzzle.id] ?? 3;
+                      return (
+                        <>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-mono text-brass-300">
+                              เครื่องมือช่วยหมุนรหัส Caesar Wheel (ทดลองเลื่อนค่า Shift)
+                            </span>
+                            <span className="font-mono text-amber-300 font-semibold">
+                              Shift -{shiftVal}
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={25}
+                            value={shiftVal}
+                            onChange={(e) => {
+                              audioEngine.playSfx('safe-dial');
+                              setCaesarShifts((prev) => ({
+                                ...prev,
+                                [puzzle.id]: Number(e.target.value),
+                              }));
+                            }}
+                            className="w-full accent-brass-500"
+                          />
+                          <div className="flex items-center justify-between font-mono text-sm bg-charcoal-900 px-3 py-2 rounded border border-charcoal-700">
+                            <span className="text-parchment-400 tracking-widest">{rawCipher}</span>
+                            <span className="text-brass-400">→</span>
+                            <span className="text-emerald-300 font-bold tracking-[0.2em]">
+                              {decodeCaesar(rawCipher, shiftVal)}
+                            </span>
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 )}
 
-                {/* Interactive Brass Safe Visual Keypad for puzzle-safe-blackwood */}
-                {puzzle.id === 'puzzle-safe-blackwood' && !isLocked && !isSolved && (
+                {/* Interactive Brass Safe / Vault Keypad for any safe puzzle */}
+                {(puzzle.type === 'safe' || puzzle.keypadLength) && !isLocked && !isSolved && (
                   <div className="rounded-lg bg-charcoal-950/90 border border-brass-500/35 p-3.5 space-y-2">
                     <div className="text-xs font-mono text-brass-300">
-                      CHUBB BRASS DIAL SAFE — 6-DIGIT COMBINATION
+                      BRASS COMBINATION LOCK — {puzzle.keypadLength ?? 6}-DIGIT DIAL
                     </div>
                     <div className="flex items-center gap-2 font-mono text-xl tracking-[0.35em] bg-black/60 text-brass-300 px-4 py-2 rounded border border-brass-700/50">
-                      {(inputs[puzzle.id] || '------').padEnd(6, '•')}
+                      {(inputs[puzzle.id] || '').padEnd(puzzle.keypadLength ?? 6, '•')}
                     </div>
                     <div className="grid grid-cols-5 gap-1.5 pt-1">
                       {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((digit) => (
@@ -263,9 +276,10 @@ export const PuzzlesAndHintsPanel: React.FC<Props> = ({ caseDef, progress }) => 
                           type="button"
                           onClick={() => {
                             audioEngine.playSfx('safe-dial');
+                            const maxLen = puzzle.keypadLength ?? 6;
                             setInputs((prev) => ({
                               ...prev,
-                              [puzzle.id]: ((prev[puzzle.id] ?? '') + digit).slice(0, 6),
+                              [puzzle.id]: ((prev[puzzle.id] ?? '') + digit).slice(0, maxLen),
                             }));
                           }}
                           className="py-1.5 rounded bg-charcoal-800 hover:bg-brass-500 hover:text-charcoal-950 font-mono text-sm font-semibold border border-charcoal-700"

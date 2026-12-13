@@ -50,11 +50,11 @@ export const CAMPAIGN_CASE_LIST: CampaignCaseOverview[] = [
     category: 'Document Mystery • Political',
     difficulty: 'ปานกลาง',
     estimatedMinutes: '60–90 นาที',
-    status: 'sealed',
+    status: 'playable',
     coverImage: '/images/detective-office-bg.jpg',
     unlockedByCaseId: 'case-01-locked-room',
     summary:
-      'จดหมายปิดผนึกถึง ส.ส. เรจินัลด์ ฮาร์เกรฟส์ หายไปจากห้องทำงานศาลาว่าการ สำเนาสองฉบับมีข้อความขัดแย้งกัน และลายมือในแฟ้มเก่าเผยรอยร้าวทางการเมืองของเมืองแอชฟอร์ด',
+      'จดหมายปิดผนึกถึง ส.ส. เรจินัลด์ ฮาร์เกรฟส์ หายไปจากห้องทำงานศาลาว่าการ สำเนาสองฉบับมีข้อความขัดแย้งกัน และลายน้ำกระดาษเผยผู้บงการตัวจริงในศาลาว่าการ',
   },
   {
     id: 'case-03-last-passenger',
@@ -65,10 +65,10 @@ export const CAMPAIGN_CASE_LIST: CampaignCaseOverview[] = [
     category: 'Railway Mystery • Timeline',
     difficulty: 'ยาก',
     estimatedMinutes: '75–120 นาที',
-    status: 'sealed',
-    coverImage: '/images/old-harbor-rain.jpg',
+    status: 'playable',
+    coverImage: '/images/railway-station-noir.jpg',
     summary:
-      'พยานสำคัญหายตัวไปอย่างลึกลับระหว่างขบวนรถไฟกลางคืนจากสถานีเก่าแอชฟอร์ด พยานหกคนให้การเวลาขัดแย้งกันทั้งหมด',
+      'ผู้ส่งสารลับ แดเนียล บรูคส์ หายตัวไปจากตู้นอนล็อกกลอนบนรถไฟด่วนสายเหนือ 22:10 น. พยานหลายคนให้การเวลาขัดแย้งกันทั้งหมด ต้องไขปริศนาเวลาหยุดขบวนและแผนผังตู้รถไฟ',
   },
   {
     id: 'case-04-false-identity',
@@ -79,10 +79,10 @@ export const CAMPAIGN_CASE_LIST: CampaignCaseOverview[] = [
     category: 'Identity Mystery • Archival',
     difficulty: 'ยาก',
     estimatedMinutes: '60–100 นาที',
-    status: 'sealed',
+    status: 'playable',
     coverImage: '/images/medical-lab-noir.jpg',
     summary:
-      'บุคคลลึกลับปรากฏตัวโดยใช้ชื่อและเอกสารการศึกษาของเหยื่อที่ควรเสียชีวิตไปตั้งแต่ปี 1979 ตรวจสอบทะเบียนโบสถ์เซนต์แมรีและสุสานแอชฟอร์ดเพื่อหาความจริง',
+      'นักลงทุนลึกลับ วิกเตอร์ ฮอลโลเวย์ กว้านซื้อที่ดินท่าเรือเก่าแต่ทะเบียนโบสถ์เซนต์แมรีกลับถูกฉีกหาย ตรวจสอบประวัติการศึกษา ทันตกรรม และหลุมศพปี 1979 เพื่อเปิดโปงตัวตนที่แท้จริง',
   },
   {
     id: 'case-05-forgotten-evidence',
@@ -93,10 +93,10 @@ export const CAMPAIGN_CASE_LIST: CampaignCaseOverview[] = [
     category: 'Cold Case • Forensics',
     difficulty: 'ยากมาก',
     estimatedMinutes: '90–150 นาที',
-    status: 'sealed',
+    status: 'playable',
     coverImage: '/images/old-harbor-rain.jpg',
     summary:
-      'กล่องวัตถุพยานจากโศกนาฏกรรมไฟไหม้โกดัง 7 เมื่อ 15 ปีก่อนถูกค้นพบในห้องใต้ดินเรือนจำเวสต์บริดจ์ เปิดโปงความผิดพลาดของคำพิพากษาในอดีต',
+      'กล่องวัตถุพยาน #79-04 จากโศกนาฏกรรมไฟไหม้โกดัง 7 เมื่อ 15 ปีก่อนถูกค้นพบในห้องใต้ดินเรือนจำเวสต์บริดจ์ เปิดโปงการใส่ร้ายหัวหน้าคนงานท่าเรือและผู้วางเพลิงตัวจริง',
   },
   {
     id: 'case-06-silent-witness',
@@ -107,10 +107,10 @@ export const CAMPAIGN_CASE_LIST: CampaignCaseOverview[] = [
     category: 'Psychological Mystery',
     difficulty: 'ยาก',
     estimatedMinutes: '75–110 นาที',
-    status: 'sealed',
+    status: 'playable',
     coverImage: '/images/detective-office-bg.jpg',
     summary:
-      'พยานเพียงคนเดียวในเหตุการณ์โรงแรมริเวอร์ไซด์ปฏิเสธที่จะเอ่ยปาก คุณต้องถอดความจริงจากภาพถ่าย ใบเสร็จ และคำให้การของคนรอบข้าง',
+      'นักเปียโนประจำโรงแรมริเวอร์ไซด์ปฏิเสธที่จะให้ปากคำหลังเห็นเหตุร้ายในห้องสูท 504 คุณต้องถอดความจริงจากภาพโพลารอยด์ บันทึกลิฟต์-คีย์การ์ด และช่วยน้องชายของเธอให้ปลอดภัย',
   },
   {
     id: 'case-07-empty-office',
@@ -121,10 +121,10 @@ export const CAMPAIGN_CASE_LIST: CampaignCaseOverview[] = [
     category: 'Missing Person • Corporate',
     difficulty: 'ยาก',
     estimatedMinutes: '75–120 นาที',
-    status: 'sealed',
+    status: 'playable',
     coverImage: '/images/medical-lab-noir.jpg',
     summary:
-      'ผู้ตรวจสอบบัญชีระดับสูงของธนาคารเอกชนแวนเดอร์บิลต์หายตัวไปพร้อมบันทึกการเข้าออกอาคารที่ถูกแก้ไขและไฟล์คอมพิวเตอร์เข้ารหัส',
+      'ผู้ตรวจสอบบัญชีอาวุโสหายตัวไปจากชั้น 4 ธนาคารเอกชนแวนเดอร์บิลต์พร้อมไฟล์คอมพิวเตอร์เข้ารหัส แต่ระบบกลับบันทึกการ Logout หลังจากเขาหายตัวไปแล้ว 40 นาที!',
   },
   {
     id: 'case-08-blackwood-legacy',
@@ -135,10 +135,10 @@ export const CAMPAIGN_CASE_LIST: CampaignCaseOverview[] = [
     category: 'Family Mystery • Multi-Case',
     difficulty: 'ยากมาก',
     estimatedMinutes: '90–150 นาที',
-    status: 'sealed',
+    status: 'playable',
     coverImage: '/images/blackwood-mansion-ext.jpg',
     summary:
-      'ความลับสามชั่วอายุคนของตระกูลแบล็กวูดและกองทุน Vespera Trust ถูกเปิดออก ต้องเชื่อมโยงหลักฐานย้อนกลับไปตั้งแต่คดีที่ 01',
+      'เมื่อหอเอกสารปีกตะวันออกของคฤหาสน์แบล็กวูดถูกเปิดออก คนร้ายลอบวางยาจูเลียนเพื่อชิงกุญแจพันธสัญญาปี 1924 ที่เชื่อมโยงตระกูลแบล็กวูดกับคดีที่ 01–07 ทั้งหมด',
   },
   {
     id: 'case-09-false-alibi',
@@ -149,10 +149,10 @@ export const CAMPAIGN_CASE_LIST: CampaignCaseOverview[] = [
     category: 'Alibi & Spatial Deduction',
     difficulty: 'ยากมาก',
     estimatedMinutes: '90–130 นาที',
-    status: 'sealed',
-    coverImage: '/images/ashford-city-map.jpg',
+    status: 'playable',
+    coverImage: '/images/royal-theatre-noir.jpg',
     summary:
-      'ผู้ต้องสงสัยห้าคนต่างมีพยานยืนยันที่อยู่แน่นหนาในคืนงานเลี้ยงโรงละครหลวง แต่เส้นทางรถไฟใต้ดินและเวลาจริงไม่สามารถเป็นจริงพร้อมกันได้',
+      'สายข่าวคนสำคัญถูกวางยาพิษในบ็อกซ์ VIP โรงละครหลวงแอชฟอร์ดระหว่างคืนงานกาล่า ผู้ต้องสงสัยทุกคนมีพยานยืนยันที่อยู่แน่นหนา — จนกว่าคุณจะค้นพบอุโมงค์รถไฟใต้ดินยุคสงคราม!',
   },
   {
     id: 'case-10-archive',
@@ -163,10 +163,10 @@ export const CAMPAIGN_CASE_LIST: CampaignCaseOverview[] = [
     category: 'Historical Investigation',
     difficulty: 'ยากมาก',
     estimatedMinutes: '90–150 นาที',
-    status: 'sealed',
-    coverImage: '/images/detective-office-bg.jpg',
+    status: 'playable',
+    coverImage: '/images/archives-museum-noir.jpg',
     summary:
-      'เอกสารก่อตั้งเมืองในหอจดหมายเหตุสูญหายและถูกแทนที่ด้วยฉบับดัดแปลง เปิดเผยรายชื่อผู้อยู่เบื้องหลังการลบประวัติศาสตร์เมืองแอชฟอร์ด',
+      'กฎบัตรก่อตั้งเมืองแอชฟอร์ดปี 1898 ในหอจดหมายเหตุสูญหายและถูกแทนที่ด้วยฉบับปลอมเพื่อลบชื่อตระกูลผู้ก่อตั้งลำดับที่เจ็ด ตรวจหมึก โฉนด และตู้เก็บรหัสเพื่อกู้ความจริงคืนมา',
   },
   {
     id: 'case-11-connection',
@@ -177,10 +177,10 @@ export const CAMPAIGN_CASE_LIST: CampaignCaseOverview[] = [
     category: 'Complex Investigation',
     difficulty: 'ยากมาก',
     estimatedMinutes: '120–180 นาที',
-    status: 'sealed',
+    status: 'playable',
     coverImage: '/images/ashford-city-map.jpg',
     summary:
-      'คดีทั้งหมดเริ่มผูกโยงกันเป็นเครือข่ายเดียว สร้างแผนผังความสัมพันธ์ข้ามบุคคล สถานที่ และบัญชีลับเพื่อระบุตัวหัวหน้าเครือข่าย',
+      'หนอนบ่อนไส้ระดับสูงในกองบัญชาการตำรวจแอชฟอร์ดกำลังทำลายวัตถุพยานและส่งข่าวให้เครือข่าย เชื่อมโยงรหัสลับจากคดีที่ 01–10 เพื่อกระชากหน้ากากคนทรยศในเครื่องแบบ!',
   },
   {
     id: 'case-12-final-truth',
@@ -191,9 +191,9 @@ export const CAMPAIGN_CASE_LIST: CampaignCaseOverview[] = [
     category: 'Grand Finale',
     difficulty: 'ยากมาก',
     estimatedMinutes: '120–180 นาที',
-    status: 'sealed',
-    coverImage: '/images/blackwood-mansion-ext.jpg',
+    status: 'playable',
+    coverImage: '/images/archives-museum-noir.jpg',
     summary:
-      'บทสรุปใหญ่ของแคมเปญ THE ASHFORD FILES รวบรวมหลักฐานจากทุกแฟ้มคดีเพื่อเปิดโปง The Ashford Syndicate และปิดฉากความมืดยาวนานสิบห้าปี',
+      'คืนคริสต์มาสอีฟ ณ ห้องนิรภัยผู้ก่อตั้งปี 1898 พิพิธภัณฑ์แอชฟอร์ด — รวบรวมความจริงจากทุกคดีเพื่อเปิดโปง "THE ARCHITECT" หัวหน้าสูงสุดของ The Ashford Syndicate และปิดฉากความมืดยาวนานสิบห้าปี',
   },
 ];

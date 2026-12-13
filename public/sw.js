@@ -1,4 +1,4 @@
-const CACHE_NAME = 'detective-files-v1';
+const CACHE_NAME = 'detective-files-v2';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -17,6 +17,9 @@ const PRECACHE_URLS = [
   '/images/portrait-clara.jpg',
   '/images/portrait-lucy.svg',
   '/images/portrait-mercer.jpg',
+  '/images/railway-station-noir.jpg',
+  '/images/royal-theatre-noir.jpg',
+  '/images/archives-museum-noir.jpg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -40,6 +43,28 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  const isHtmlNav =
+    event.request.mode === 'navigate' ||
+    url.pathname === '/' ||
+    url.pathname.endsWith('.html');
+
+  if (isHtmlNav) {
+    // Network-first for HTML so new Vercel deployments never serve stale hashed JS references
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request).then((c) => c || caches.match('/index.html')))
+    );
+    return;
+  }
+
+  // Cache-first with background refresh for static assets & images
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)

@@ -12,10 +12,18 @@ import {
 } from 'lucide-react';
 import { useGameStore } from '../../stores/useGameStore';
 import { audioEngine } from '../../services/audioEngine';
+import { ALL_CASES_LIST, PLAYABLE_CASES } from '../../data/cases';
 
 export const MainMenu: React.FC = () => {
-  const { cases, settings, setScreen, startOrContinueCase, updateSettings } = useGameStore();
-  const hasSavedCase01 = Boolean(cases['case-01-locked-room']);
+  const { activeCaseId, cases, settings, setScreen, startOrContinueCase, updateSettings } =
+    useGameStore();
+  const resumeId =
+    activeCaseId && cases[activeCaseId]
+      ? activeCaseId
+      : Object.keys(cases).find((id) => Boolean(PLAYABLE_CASES[id])) ?? null;
+  const resumeDef = resumeId ? PLAYABLE_CASES[resumeId] : null;
+  const closedCasesCount = ALL_CASES_LIST.filter((c) => cases[c.id]?.closed).length;
+  const totalEvidenceAll = ALL_CASES_LIST.reduce((s, c) => s + c.evidence.length, 0);
 
   const handleInteraction = () => {
     audioEngine.unlock();
@@ -100,28 +108,28 @@ export const MainMenu: React.FC = () => {
 
           {/* Menu Buttons */}
           <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-2 max-w-lg">
-            {hasSavedCase01 && (
+            {resumeDef && (
               <button
                 type="button"
-                onClick={() => startOrContinueCase('case-01-locked-room', false)}
+                onClick={() => startOrContinueCase(resumeDef.id, false)}
                 className="flex-1 min-w-[210px] inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-brass-500 hover:bg-brass-400 text-charcoal-950 font-bold text-sm shadow-dossier transition-all"
               >
                 <Play className="w-4 h-4 fill-current" />
-                สืบสวนต่อจากที่ค้างไว้
+                สืบสวนต่อ ({resumeDef.caseNumber})
               </button>
             )}
 
             <button
               type="button"
-              onClick={() => startOrContinueCase('case-01-locked-room', true)}
+              onClick={() => setScreen('headquarters')}
               className={`flex-1 min-w-[210px] inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl font-semibold text-sm transition-all border ${
-                hasSavedCase01
+                resumeDef
                   ? 'bg-charcoal-900/90 hover:bg-charcoal-800 text-parchment-50 border-brass-500/45'
                   : 'bg-brass-500 hover:bg-brass-400 text-charcoal-950 border-brass-300 font-bold shadow-dossier'
               }`}
             >
               <FolderOpen className="w-4 h-4" />
-              {hasSavedCase01 ? 'เปิดแฟ้มคดีที่ 01 (Briefing)' : 'เริ่มการสืบสวนคดีที่ 01'}
+              เลือกแฟ้มคดี (ครบทั้ง {ALL_CASES_LIST.length} คดี)
             </button>
           </div>
 
@@ -169,33 +177,33 @@ export const MainMenu: React.FC = () => {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-charcoal-950 via-charcoal-950/30 to-transparent" />
               <div className="absolute top-3 left-3 vintage-stamp text-[10px] text-brass-300 border-brass-400 bg-charcoal-950/75">
-                CAMPAIGN I • CASE 01 ACTIVE
+                COMPLETE CAMPAIGN • {ALL_CASES_LIST.length} CASES
               </div>
               <div className="absolute bottom-3 left-4 right-4">
-                <div className="text-xs font-mono text-brass-400">THE ASHFORD FILES</div>
+                <div className="text-xs font-mono text-brass-400">THE ASHFORD FILES (ARC I–III)</div>
                 <div className="font-serif text-2xl font-bold text-parchment-50">
-                  ห้องปิดตายแห่งคฤหาสน์แบล็กวูด
+                  แฟ้มคดีลับแห่งเมืองแอชฟอร์ด
                 </div>
               </div>
             </div>
 
             <div className="p-5 space-y-3 text-xs text-parchment-200">
               <p className="leading-relaxed">
-                คืนวันที่ 10 พ.ย. 1994 เอ็ดเวิร์ด แบล็กวูด ถูกพบเสียชีวิตในห้องทำงานส่วนตัวที่ล็อกจากด้านใน
-                พร้อมนาฬิกาแตกที่หยุดเวลา 22:45 น. และคำให้การที่ขัดแย้งกันของคนทั้งคฤหาสน์
+                สืบสวนต่อเนื่องครบทุกคดีตั้งแต่คืนห้องปิดตายที่คฤหาสน์แบล็กวูด จนถึงบทสรุปสุดท้ายของ
+                The Ashford Syndicate ณ พิพิธภัณฑ์แอชฟอร์ด — ปิดคดีแล้ว {closedCasesCount}/{ALL_CASES_LIST.length} คดี
               </p>
               <div className="grid grid-cols-3 gap-2 pt-2 border-t border-brass-500/20 text-center font-mono">
                 <div className="p-2 rounded bg-charcoal-950/70">
-                  <div className="text-base font-bold text-brass-300">28</div>
-                  <div className="text-[10px] text-parchment-400">หลักฐานจริง</div>
+                  <div className="text-base font-bold text-brass-300">{ALL_CASES_LIST.length}</div>
+                  <div className="text-[10px] text-parchment-400">คดีเล่นได้จริง</div>
                 </div>
                 <div className="p-2 rounded bg-charcoal-950/70">
-                  <div className="text-base font-bold text-brass-300">7</div>
-                  <div className="text-[10px] text-parchment-400">ผู้ต้องสงสัย/พยาน</div>
+                  <div className="text-base font-bold text-brass-300">{totalEvidenceAll}+</div>
+                  <div className="text-[10px] text-parchment-400">หลักฐานเอกสาร</div>
                 </div>
                 <div className="p-2 rounded bg-charcoal-950/70">
-                  <div className="text-base font-bold text-brass-300">60–120</div>
-                  <div className="text-[10px] text-parchment-400">นาที / 2 คน</div>
+                  <div className="text-base font-bold text-brass-300">25</div>
+                  <div className="text-[10px] text-parchment-400">เขตเมืองแอชฟอร์ด</div>
                 </div>
               </div>
             </div>

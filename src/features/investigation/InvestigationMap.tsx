@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Compass,
@@ -13,6 +13,7 @@ import { ASHFORD_LOCATIONS } from '../../data/locations/ashfordCity';
 import { CaseDefinition, CaseProgressState, CityLocation } from '../../types/game';
 import { useGameStore } from '../../stores/useGameStore';
 import { audioEngine } from '../../services/audioEngine';
+import { getLocationInspectionForCase } from '../../services/caseEngine';
 
 interface Props {
   caseDef: CaseDefinition;
@@ -22,14 +23,25 @@ interface Props {
 export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
   const { visitLocation, inspectLocationPoint, openEvidenceViewer, setActiveTab } = useGameStore();
   const [showAll25, setShowAll25] = useState(false);
-  const [selectedLocId, setSelectedLocId] = useState<string>('blackwood-mansion');
+  const [selectedLocId, setSelectedLocId] = useState<string>(caseDef.primaryLocationId);
+
+  useEffect(() => {
+    setSelectedLocId(caseDef.primaryLocationId);
+  }, [caseDef.id, caseDef.primaryLocationId]);
+
+  const activeCaseLocations = ASHFORD_LOCATIONS.filter(
+    (l) => getLocationInspectionForCase(caseDef, l).active
+  );
 
   const visibleLocations = showAll25
     ? ASHFORD_LOCATIONS
-    : ASHFORD_LOCATIONS.filter((l) => l.activeInCase01 || l.id === 'detective-agency');
+    : ASHFORD_LOCATIONS.filter(
+        (l) => getLocationInspectionForCase(caseDef, l).active || l.id === 'detective-agency'
+      );
 
   const selectedLocation: CityLocation =
     ASHFORD_LOCATIONS.find((l) => l.id === selectedLocId) ?? ASHFORD_LOCATIONS[0];
+  const selectedInspection = getLocationInspectionForCase(caseDef, selectedLocation);
 
   const handleSelectLocation = (loc: CityLocation) => {
     audioEngine.playSfx('click');
@@ -38,15 +50,14 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
   };
 
   const getLocationProgress = (loc: CityLocation) => {
-    const pts = loc.inspectionPoints ?? [];
-    if (pts.length === 0) return { done: 0, total: 0 };
-    const done = pts.filter((p) => progress.completedInspectionPointIds.includes(p.id)).length;
-    return { done, total: pts.length };
+    const info = getLocationInspectionForCase(caseDef, loc);
+    if (info.points.length === 0) return { done: 0, total: 0 };
+    const done = info.points.filter((p) => progress.completedInspectionPointIds.includes(p.id)).length;
+    return { done, total: info.points.length };
   };
 
-  const activeCaseLocations = ASHFORD_LOCATIONS.filter((l) => l.activeInCase01);
   const totalPoints = activeCaseLocations.reduce(
-    (sum, l) => sum + (l.inspectionPoints?.length ?? 0),
+    (sum, l) => sum + getLocationInspectionForCase(caseDef, l).points.length,
     0
   );
   const completedPoints = activeCaseLocations.reduce(
@@ -65,7 +76,7 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
               แผนที่เมืองแอชฟอร์ด (ASHFORD CITY • 1994)
             </h2>
             <p className="text-xs text-parchment-300/75">
-              สำรวจจุดตรวจค้นคดีที่ 01 แล้ว {completedPoints} / {totalPoints} จุด • เมืองทั้งหมด 25 เขต
+              สำรวจจุดตรวจค้น{caseDef.caseNumber}แล้ว {completedPoints} / {totalPoints} จุด • เมืองทั้งหมด 25 เขต
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -78,7 +89,7 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
                   : 'bg-charcoal-900 text-parchment-300 border-charcoal-700'
               }`}
             >
-              จุดสืบสวนคดีที่ 01 (6 แห่ง)
+              จุดสืบสวนคดีนี้ ({activeCaseLocations.length} แห่ง)
             </button>
             <button
               type="button"
@@ -102,9 +113,9 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-charcoal-950/60 via-transparent to-charcoal-950/35 pointer-events-none" />
 
-          {/* Interactive City Pins */}
           {visibleLocations.map((loc) => {
             const isSelected = loc.id === selectedLocation.id;
+            const info = getLocationInspectionForCase(caseDef, loc);
             const prog = getLocationProgress(loc);
             const hasPendingClues = prog.total > 0 && prog.done < prog.total;
             const isFullyDone = prog.total > 0 && prog.done === prog.total;
@@ -116,7 +127,7 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
                 onClick={() => handleSelectLocation(loc)}
                 style={{ left: `${loc.xPercent}%`, top: `${loc.yPercent}%` }}
                 className={`absolute -translate-x-1/2 -translate-y-1/2 group transition-all ${
-                  isSelected ? 'z-30 scale-110' : loc.activeInCase01 ? 'z-20' : 'z-10'
+                  isSelected ? 'z-30 scale-110' : info.active ? 'z-20' : 'z-10'
                 }`}
               >
                 <div
@@ -135,7 +146,7 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
                   ) : (
                     <MapPin className="w-3 h-3 shrink-0" />
                   )}
-                  <span className={loc.activeInCase01 || isSelected ? 'inline' : 'hidden xl:inline'}>
+                  <span className={info.active || isSelected ? 'inline' : 'hidden xl:inline'}>
                     {loc.name.split(' ')[0]}
                   </span>
                   {prog.total > 0 && (
@@ -148,7 +159,6 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
             );
           })}
 
-          {/* Map Legend */}
           <div className="absolute bottom-3 left-3 bg-charcoal-950/90 border border-brass-500/30 rounded-lg px-3 py-2 flex flex-wrap gap-3 text-[11px]">
             <span className="flex items-center gap-1.5 text-parchment-200">
               <span className="w-2.5 h-2.5 rounded-full bg-burgundy-700 border border-brass-400" />
@@ -168,7 +178,7 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
 
       {/* Right: Selected Location Dossier & Field Inspection Actions */}
       <div className="lg:col-span-5 xl:col-span-4 noir-panel rounded-xl p-4 flex flex-col max-h-[calc(100vh-11rem)] overflow-y-auto space-y-4">
-        {selectedLocation.image && (
+        {selectedLocation.image ? (
           <div className="relative h-40 rounded-lg overflow-hidden border border-brass-500/30 shrink-0">
             <img
               src={selectedLocation.image}
@@ -186,9 +196,7 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
               </div>
             </div>
           </div>
-        )}
-
-        {!selectedLocation.image && (
+        ) : (
           <div className="border-b border-brass-500/20 pb-3">
             <div className="text-xs font-mono text-brass-400">{selectedLocation.district}</div>
             <h3 className="font-serif text-2xl font-semibold text-parchment-50">
@@ -209,15 +217,14 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
           <p className="text-xs text-parchment-300 leading-relaxed">{selectedLocation.history}</p>
         </div>
 
-        {/* Associated Characters */}
-        {selectedLocation.associatedCharacterIds &&
-          selectedLocation.associatedCharacterIds.length > 0 && (
+        {selectedInspection.associatedCharacterIds &&
+          selectedInspection.associatedCharacterIds.length > 0 && (
             <div>
               <div className="text-xs font-mono text-brass-300 flex items-center gap-1.5 mb-2">
                 <Users className="w-3.5 h-3.5" /> บุคคลที่เกี่ยวข้องกับสถานที่นี้
               </div>
               <div className="flex flex-wrap gap-2">
-                {selectedLocation.associatedCharacterIds.map((cid) => {
+                {selectedInspection.associatedCharacterIds.map((cid) => {
                   const ch = caseDef.characters.find((c) => c.id === cid);
                   if (!ch) return null;
                   return (
@@ -238,21 +245,18 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
             </div>
           )}
 
-        {/* Active Inspection Points for Case 01 */}
-        {selectedLocation.inspectionPoints && selectedLocation.inspectionPoints.length > 0 ? (
+        {selectedInspection.points.length > 0 ? (
           <div className="space-y-3 pt-2 border-t border-brass-500/20">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono uppercase tracking-wider text-brass-300 flex items-center gap-1.5">
-                <Search className="w-3.5 h-3.5" /> ปฏิบัติการลงพื้นที่ตรวจค้น
-              </span>
-            </div>
-            {selectedLocation.inspectionNarrative && (
+            <span className="text-xs font-mono uppercase tracking-wider text-brass-300 flex items-center gap-1.5">
+              <Search className="w-3.5 h-3.5" /> ปฏิบัติการลงพื้นที่ตรวจค้น ({caseDef.caseNumber})
+            </span>
+            {selectedInspection.narrative && (
               <p className="text-xs italic text-parchment-300/90 leading-relaxed">
-                “{selectedLocation.inspectionNarrative}”
+                “{selectedInspection.narrative}”
               </p>
             )}
             <div className="space-y-2.5">
-              {selectedLocation.inspectionPoints.map((pt) => {
+              {selectedInspection.points.map((pt) => {
                 const done = progress.completedInspectionPointIds.includes(pt.id);
                 return (
                   <div
@@ -305,7 +309,7 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
         ) : (
           <div className="rounded-lg bg-charcoal-900/60 border border-charcoal-800 p-4 text-xs text-parchment-300/80 leading-relaxed">
             สถานที่นี้เป็นส่วนหนึ่งของจักรวาล <strong>Ashford City</strong> และเชื่อมโยงกับคดีอื่นในแคมเปญ
-            THE ASHFORD FILES (ไม่มีจุดตรวจค้นเพิ่มเติมในคดีที่ 01)
+            THE ASHFORD FILES (ไม่มีจุดตรวจค้นเพิ่มเติมใน {caseDef.caseNumber})
           </div>
         )}
       </div>

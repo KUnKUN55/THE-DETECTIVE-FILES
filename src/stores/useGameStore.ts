@@ -12,10 +12,14 @@ import {
   TimelineEntry,
   WorkspaceTab,
 } from '../types/game';
-import { PLAYABLE_CASES } from '../data/cases/case01';
+import { PLAYABLE_CASES } from '../data/cases';
 import { ASHFORD_LOCATIONS } from '../data/locations/ashfordCity';
 import { audioEngine } from '../services/audioEngine';
-import { evaluateCaseResolution, verifyPuzzleAnswer } from '../services/caseEngine';
+import {
+  evaluateCaseResolution,
+  getLocationInspectionForCase,
+  verifyPuzzleAnswer,
+} from '../services/caseEngine';
 import {
   clearPersistedSave,
   loadSavePayload,
@@ -45,152 +49,112 @@ const DEFAULT_SETTINGS: GameSettings = {
 
 function createInitialCaseProgress(caseId: string): CaseProgressState {
   const caseDef = PLAYABLE_CASES[caseId];
-  const initialEvidenceIds = caseDef
-    ? caseDef.evidence.filter((e) => e.initialDiscovered).map((e) => e.id)
-    : [];
+  const initialEvidence = caseDef ? caseDef.evidence.filter((e) => e.initialDiscovered) : [];
+  const initialEvidenceIds = initialEvidence.map((e) => e.id);
 
   const now = new Date().toISOString();
 
-  // Seed initial Evidence Board with core dossier cards so 2 players immediately feel at home
-  const starterBoardCards: BoardCardItem[] = [
-    {
-      id: 'card-victim-edward',
+  // Dynamic starter Evidence Board cards tailored to ANY case (01–12)
+  const victimOrLead = caseDef?.characters.find((c) => c.isVictim) ?? caseDef?.characters[0];
+  const starterBoardCards: BoardCardItem[] = [];
+  const starterConnections: BoardConnection[] = [];
+
+  if (victimOrLead) {
+    starterBoardCards.push({
+      id: `card-lead-${victimOrLead.id}`,
       kind: 'character',
-      refId: 'edward',
-      title: 'เอ็ดเวิร์ด แบล็กวูด (ผู้เสียชีวิต)',
-      subtitle: 'พบศพในห้องทำงานชั้น 2 • 23:22 น.',
+      refId: victimOrLead.id,
+      title: `${victimOrLead.name} (${victimOrLead.isVictim ? 'ผู้เสียหาย/ศูนย์กลางคดี' : victimOrLead.role})`,
+      subtitle: `${victimOrLead.occupation} • ${caseDef?.incidentDate ?? ''}`,
       color: 'burgundy',
       x: 420,
-      y: 60,
+      y: 56,
       ownerTag: 'BOTH',
       groupTag: 'ศูนย์กลางคดี',
-    },
-    {
-      id: 'card-ev-01-01',
+    });
+  }
+
+  const previewEvs = initialEvidence.slice(0, 3);
+  const cardColors: BoardCardItem['color'][] = ['paper', 'amber', 'navy'];
+  const xSlots = [100, 420, 740];
+  previewEvs.forEach((ev, idx) => {
+    starterBoardCards.push({
+      id: `card-init-${ev.id}`,
       kind: 'evidence',
-      refId: 'EV-01-01',
-      title: 'EV-01-01 ภาพถ่ายห้องทำงาน',
-      subtitle: 'ห้องปิดตาย • พรมเปียกใต้หิ้งหนังสือ',
-      color: 'paper',
-      x: 110,
-      y: 230,
-      ownerTag: 'D1',
-      groupTag: 'สถานที่เกิดเหตุ',
-    },
-    {
-      id: 'card-ev-01-03',
-      kind: 'evidence',
-      refId: 'EV-01-03',
-      title: 'EV-01-03 นาฬิกาแตก (22:45 น.)',
-      subtitle: 'มีรอยแหนบขีดบนเข็มนาที!',
-      color: 'amber',
-      x: 420,
-      y: 260,
-      ownerTag: 'D2',
-      groupTag: 'ไทม์ไลน์',
-    },
-    {
-      id: 'card-ev-01-21',
-      kind: 'evidence',
-      refId: 'EV-01-21',
-      title: 'EV-01-21 ผลชันสูตร (34.1°C)',
-      subtitle: 'ชี้เวลาตายจริง 21:30–22:00 น.',
-      color: 'navy',
-      x: 740,
-      y: 230,
-      ownerTag: 'D1',
-      groupTag: 'นิติเวช',
-    },
-    {
-      id: 'card-note-starter',
+      refId: ev.id,
+      title: `${ev.code} ${ev.title}`,
+      subtitle: ev.summary.slice(0, 68) + (ev.summary.length > 68 ? '…' : ''),
+      color: cardColors[idx % cardColors.length],
+      x: xSlots[idx] ?? 100 + idx * 300,
+      y: idx === 1 ? 250 : 225,
+      ownerTag: idx % 2 === 0 ? 'D1' : 'D2',
+      groupTag: ev.category,
+    });
+  });
+
+  if (caseDef) {
+    starterBoardCards.push({
+      id: `card-note-starter-${caseDef.id}`,
       kind: 'note',
-      title: 'คำถามเปิดประเด็นของคู่หู',
+      title: `ประเด็นสืบสวนเปิดแฟ้ม (${caseDef.caseNumber})`,
       noteBody:
-        '1) นาฬิกาหยุด 22:45 น. ขัดกับอุณหภูมิศพ 34.1°C!\n2) ประตูล็อกจากด้านในได้อย่างไร และทำไมมีเสียงดังตอน 23:15 น.?\n3) ลากการ์ดหรือกด "ปักหมุดหลักฐาน" เพื่อเชื่อมเส้นด้ายร่วมกัน!',
+        caseDef.investigationObjectives
+          .slice(0, 3)
+          .map((o, i) => `${i + 1}) ${o}`)
+          .join('\n') + '\n\nลากการ์ดหรือกด "ปักหมุดหลักฐาน" เพื่อโยงเส้นด้ายร่วมกัน!',
       color: 'amber',
       x: 410,
       y: 440,
       ownerTag: 'BOTH',
       groupTag: 'สมมติฐาน',
-    },
-  ];
+    });
+  }
 
-  const starterConnections: BoardConnection[] = [
-    {
-      id: 'conn-starter-1',
-      fromId: 'card-ev-01-03',
-      toId: 'card-ev-01-21',
-      type: 'contradicts',
-      label: 'เวลา 22:45 ขัดกับผลชันสูตร 34.1°C!',
-    },
-    {
-      id: 'conn-starter-2',
-      fromId: 'card-victim-edward',
-      toId: 'card-ev-01-01',
+  if (starterBoardCards.length >= 2) {
+    starterConnections.push({
+      id: `conn-init-1-${caseId}`,
+      fromId: starterBoardCards[0].id,
+      toId: starterBoardCards[1].id,
       type: 'timeline',
-      label: 'จุดพบศพชั้น 2',
-    },
-  ];
+      label: 'เบาะแสตั้งต้นของคดี',
+    });
+  }
+  if (starterBoardCards.length >= 4) {
+    starterConnections.push({
+      id: `conn-init-2-${caseId}`,
+      fromId: starterBoardCards[2].id,
+      toId: starterBoardCards[3].id,
+      type: 'contradicts',
+      label: 'ตรวจหาความขัดแย้ง!',
+    });
+  }
 
-  const starterTimeline: TimelineEntry[] = [
-    {
-      id: 'tl-init-1',
-      date: '10 พ.ย. 1994',
-      time: '19:30',
-      title: 'มื้อค่ำตระกูลแบล็กวูด — เอ็ดเวิร์ดทะเลาะกับจูเลียน',
-      location: 'ห้องอาหาร คฤหาสน์แบล็กวูด',
-      characters: 'เอ็ดเวิร์ด, เอเลนอร์, จูเลียน, ดร.เครน, คลาร่า',
-      source: 'EV-01-25 / คำให้การเบื้องต้น',
-      reliability: 'verified',
-      notes: 'เอ็ดเวิร์ดโกรธเรื่องบัญชีบริษัทและขู่ตัดสิทธิ์จูเลียน',
-      ownerTag: 'BOTH',
-    },
-    {
-      id: 'tl-init-2',
-      date: '10 พ.ย. 1994',
-      time: '20:04',
-      title: 'จูเลียนขับรถออกจากคฤหาสน์',
-      location: 'ประตูรั้วคฤหาสน์แบล็กวูด',
-      characters: 'จูเลียน แบล็กวูด',
-      source: 'EV-01-17 (CCTV ประตูรั้ว)',
-      reliability: 'verified',
-      notes: 'บันทึกภาพจากกล้องประตูรั้วชัดเจน',
-      ownerTag: 'D1',
-    },
-    {
-      id: 'tl-init-3',
-      date: '10 พ.ย. 1994',
-      time: '22:45',
-      title: 'เข็มนาฬิกาตั้งโต๊ะหยุดเดิน (ต้องตรวจสอบ!)',
-      location: 'ห้องทำงานชั้น 2',
-      characters: 'ไม่ทราบผู้เกี่ยวข้อง',
-      source: 'EV-01-03 (นาฬิกาแตก)',
-      reliability: 'contradicted',
-      notes: 'ขัดแย้งกับอุณหภูมิศพ 34.1°C ตอน 00:30 น. และมีรอยแหนบขีดบนเข็มนาที',
-      ownerTag: 'D2',
-    },
-    {
-      id: 'tl-init-4',
-      date: '10 พ.ย. 1994',
-      time: '23:15',
-      title: 'ได้ยินเสียงของหนักตกโครมในห้องทำงานที่ล็อกอยู่',
-      location: 'หน้าห้องทำงานชั้น 2',
-      characters: 'ดร.เครน, พ่อบ้านเฮนรี',
-      source: 'EV-01-25 (รายงานตำรวจ)',
-      reliability: 'verified',
-      notes: 'พังประตูเข้าไปพบศพเวลา 23:22 น. ร่วมกับจูเลียน',
-      ownerTag: 'BOTH',
-    },
-  ];
+  const starterTimeline: TimelineEntry[] = caseDef?.starterTimeline
+    ? caseDef.starterTimeline.map((t, idx) => ({ ...t, id: `tl-init-${caseId}-${idx}` }))
+    : [
+        {
+          id: `tl-init-${caseId}-0`,
+          date: caseDef?.incidentDate ?? 'พ.ย. 1994',
+          time: '00:00',
+          title: `เกิดเหตุการณ์หลัก — ${caseDef?.title ?? ''}`,
+          location: caseDef?.primaryLocationLabel ?? 'Ashford City',
+          characters: caseDef?.victimName ?? 'บุคคลที่เกี่ยวข้อง',
+          source: 'แฟ้มมอบหมายคดีเริ่มต้น',
+          reliability: 'unverified',
+          notes: caseDef?.briefingSummary ?? '',
+          ownerTag: 'BOTH',
+        },
+      ];
 
   const starterNotes: NotebookEntry[] = [
     {
-      id: 'note-init-1',
-      title: 'ข้อสงสัยแรก: ความขัดแย้งระหว่างนาฬิกา 22:45 น. กับรายงานชันสูตร',
-      category: 'contradiction',
+      id: `note-init-${caseId}`,
+      title: caseDef?.starterNote?.title ?? `บันทึกเปิดแฟ้ม ${caseDef?.caseNumber ?? ''}: ${caseDef?.title ?? ''}`,
+      category: 'hypothesis',
       content:
-        'รายงานชันสูตร (EV-01-21) ระบุอุณหภูมิศพตอน 00:30 น. อยู่ที่ 34.1°C ซึ่งหมายความว่าเอ็ดเวิร์ดน่าจะเสียชีวิตช่วง 21:30–22:00 น. ไม่ใช่ 22:45 น. ต้องไปลงพื้นที่หาหลักฐานยืนยันเวลาเสียชีวิตที่แท้จริง!',
-      linkedEvidenceIds: ['EV-01-03', 'EV-01-21'],
+        caseDef?.starterNote?.content ??
+        `ภารกิจหลัก: ${caseDef?.investigationObjectives.join(' • ') ?? ''}`,
+      linkedEvidenceIds: initialEvidenceIds.slice(0, 2),
       authorTag: 'BOTH',
       updatedAt: now,
       resolved: false,
@@ -533,9 +497,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const caseId = state.activeCaseId;
     if (!caseId) return [];
     const current = state.cases[caseId];
+    const caseDef = PLAYABLE_CASES[caseId];
     const loc = ASHFORD_LOCATIONS.find((l) => l.id === locationId);
-    const point = loc?.inspectionPoints?.find((p) => p.id === pointId);
-    if (!current || !loc || !point) return [];
+    if (!current || !caseDef || !loc) return [];
+    const locInfo = getLocationInspectionForCase(caseDef, loc);
+    const point = locInfo.points.find((p) => p.id === pointId);
+    if (!point) return [];
 
     const alreadyDone = current.completedInspectionPointIds.includes(pointId);
     const visited = current.visitedLocationIds.includes(locationId)

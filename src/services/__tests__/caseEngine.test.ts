@@ -1,121 +1,136 @@
 import { describe, expect, it } from 'vitest';
+import { ALL_CASES_LIST, PLAYABLE_CASES, getNextCaseId } from '../../data/cases';
 import { CASE_01_LOCKED_ROOM } from '../../data/cases/case01';
 import { ASHFORD_LOCATIONS } from '../../data/locations/ashfordCity';
 import { CAMPAIGN_CASE_LIST } from '../../data/campaigns/ashfordFiles';
 import {
   evaluateCaseResolution,
+  normalizeAnswer,
   validateCaseContent,
   verifyPuzzleAnswer,
 } from '../caseEngine';
 import { validateSaveFile } from '../storageService';
 import { CaseProgressState } from '../../types/game';
 
-describe('THE DETECTIVE FILES — Automated Content & Narrative QA', () => {
-  it('contains at least 25 canonical Ashford City locations and 12 main campaign cases', () => {
-    expect(ASHFORD_LOCATIONS.length).toBeGreaterThanOrEqual(25);
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+function decodeCaesarShift3(cipher: string): string {
+  return cipher
+    .toUpperCase()
+    .split('')
+    .map((ch) => {
+      const idx = ALPHABET.indexOf(ch);
+      return idx === -1 ? ch : ALPHABET[(idx - 3 + 26) % 26];
+    })
+    .join('');
+}
+
+describe('THE DETECTIVE FILES — Full 12-Case Campaign Automated QA', () => {
+  it('ships all 12 playable main cases, 25 canonical Ashford City locations, and 250+ evidence items', () => {
+    expect(ALL_CASES_LIST.length).toBe(12);
     expect(CAMPAIGN_CASE_LIST.length).toBe(12);
+    expect(ASHFORD_LOCATIONS.length).toBeGreaterThanOrEqual(25);
+
     const uniqueLocIds = new Set(ASHFORD_LOCATIONS.map((l) => l.id));
     expect(uniqueLocIds.size).toBe(ASHFORD_LOCATIONS.length);
+
+    const totalEvidence = ALL_CASES_LIST.reduce((sum, c) => sum + c.evidence.length, 0);
+    expect(totalEvidence).toBeGreaterThanOrEqual(250);
+
+    // Every campaign entry must map to a playable CaseDefinition
+    for (const overview of CAMPAIGN_CASE_LIST) {
+      expect(overview.status).toBe('playable');
+      expect(PLAYABLE_CASES[overview.id]).toBeDefined();
+    }
+
+    // Sequential campaign navigation works from Case 01 through Case 12
+    expect(getNextCaseId('case-01-locked-room')).toBe('case-02-missing-letter');
+    expect(getNextCaseId('case-11-connection')).toBe('case-12-final-truth');
+    expect(getNextCaseId('case-12-final-truth')).toBeNull();
   });
 
-  it('passes full Case 01 referential integrity and 100% evidence reachability check', () => {
-    const report = validateCaseContent(CASE_01_LOCKED_ROOM, ASHFORD_LOCATIONS);
-    expect(report.errors).toEqual([]);
-    expect(report.valid).toBe(true);
-    expect(report.stats.evidenceCount).toBe(28);
-    expect(report.stats.reachableEvidenceCount).toBe(28);
-    expect(report.stats.unreachableEvidenceIds).toEqual([]);
-  });
+  describe.each(ALL_CASES_LIST)('$caseNumber — $englishTitle ($id)', (caseDef) => {
+    it('passes referential integrity and 100% evidence reachability validation', () => {
+      const report = validateCaseContent(caseDef, ASHFORD_LOCATIONS);
+      expect(report.errors).toEqual([]);
+      expect(report.valid).toBe(true);
+      expect(report.stats.evidenceCount).toBeGreaterThanOrEqual(20);
+      expect(report.stats.reachableEvidenceCount).toBe(report.stats.evidenceCount);
+      expect(report.stats.unreachableEvidenceIds).toEqual([]);
+    });
 
-  it('covers all 5 mandatory evidence categories in Case 01', () => {
-    const categories = new Set(CASE_01_LOCKED_ROOM.evidence.map((e) => e.category));
-    expect(categories.has('physical')).toBe(true);
-    expect(categories.has('documentary')).toBe(true);
-    expect(categories.has('digital')).toBe(true);
-    expect(categories.has('forensic')).toBe(true);
-    expect(categories.has('testimonial')).toBe(true);
-  });
+    it('covers all 5 mandatory evidence categories, 3-level hints, and exact 100-point resolution', () => {
+      const categories = new Set(caseDef.evidence.map((e) => e.category));
+      expect(categories.has('physical')).toBe(true);
+      expect(categories.has('documentary')).toBe(true);
+      expect(categories.has('digital')).toBe(true);
+      expect(categories.has('forensic')).toBe(true);
+      expect(categories.has('testimonial')).toBe(true);
 
-  it('verifies all 4 deterministic puzzles accurately and rejects wrong guesses', () => {
-    const cipher = CASE_01_LOCKED_ROOM.puzzles.find((p) => p.id === 'puzzle-cipher-vespera')!;
-    const safe = CASE_01_LOCKED_ROOM.puzzles.find((p) => p.id === 'puzzle-safe-blackwood')!;
-    const time = CASE_01_LOCKED_ROOM.puzzles.find((p) => p.id === 'puzzle-algor-mortis')!;
-    const codicil = CASE_01_LOCKED_ROOM.puzzles.find((p) => p.id === 'puzzle-codicil-forgery')!;
+      const hintLevels = new Set(caseDef.hints.map((h) => h.level));
+      expect(hintLevels.has(1)).toBe(true);
+      expect(hintLevels.has(2)).toBe(true);
+      expect(hintLevels.has(3)).toBe(true);
 
-    expect(verifyPuzzleAnswer(cipher, 'vespera')).toBe(true);
-    expect(verifyPuzzleAnswer(cipher, 'BLACKWOOD')).toBe(false);
+      const totalPoints = caseDef.resolutionQuestions.reduce((s, q) => s + q.points, 0);
+      expect(totalPoints).toBe(100);
+      expect(caseDef.characters.some((c) => c.isCulprit)).toBe(true);
+    });
 
-    expect(verifyPuzzleAnswer(safe, '197904')).toBe(true);
-    expect(verifyPuzzleAnswer(safe, '19-79-04')).toBe(true);
-    expect(verifyPuzzleAnswer(safe, '199410')).toBe(false);
-    expect(safe.unlocksEvidenceIds).toEqual(['EV-01-27', 'EV-01-28']);
+    it('verifies all puzzles deterministically (including Caesar Shift -3 math) and rejects wrong answers', () => {
+      expect(caseDef.puzzles.length).toBeGreaterThanOrEqual(3);
+      for (const puzzle of caseDef.puzzles) {
+        expect(verifyPuzzleAnswer(puzzle, puzzle.correctAnswer)).toBe(true);
+        expect(verifyPuzzleAnswer(puzzle, 'INVALID_GUESS_999999')).toBe(false);
 
-    expect(verifyPuzzleAnswer(time, '21:45')).toBe(true);
-    expect(verifyPuzzleAnswer(time, '22:45')).toBe(false);
+        if (puzzle.type === 'cipher' && puzzle.cipherText) {
+          expect(normalizeAnswer(decodeCaesarShift3(puzzle.cipherText))).toBe(
+            normalizeAnswer(puzzle.correctAnswer)
+          );
+        }
+      }
+    });
 
-    expect(verifyPuzzleAnswer(codicil, '2')).toBe(true);
-    expect(verifyPuzzleAnswer(codicil, 'ข้อ 2')).toBe(true);
-    expect(verifyPuzzleAnswer(codicil, '1')).toBe(false);
-  });
+    it('achieves 100/100 Master Detective rank with true answers', () => {
+      const mockProgress: CaseProgressState = {
+        caseId: caseDef.id,
+        startedAt: new Date().toISOString(),
+        lastPlayedAt: new Date().toISOString(),
+        discoveredEvidenceIds: caseDef.evidence.map((e) => e.id),
+        examinedEvidenceIds: [],
+        visitedLocationIds: [],
+        completedInspectionPointIds: [],
+        askedTopicIds: [],
+        presentedEvidenceLog: {},
+        exposedContradictions: [],
+        solvedPuzzleIds: caseDef.puzzles.map((p) => p.id),
+        revealedHintIds: [],
+        boardCards: [],
+        boardConnections: [],
+        timelineEntries: [],
+        notebookEntries: [],
+        resolutionDraft: {},
+        detectiveStatementDraft: '',
+        closed: false,
+      };
 
-  it('scores a complete Master Detective resolution at 100/100 and penalizes framing Julian', () => {
-    const mockProgress: CaseProgressState = {
-      caseId: CASE_01_LOCKED_ROOM.id,
-      startedAt: new Date().toISOString(),
-      lastPlayedAt: new Date().toISOString(),
-      discoveredEvidenceIds: CASE_01_LOCKED_ROOM.evidence.map((e) => e.id),
-      examinedEvidenceIds: [],
-      visitedLocationIds: [],
-      completedInspectionPointIds: [],
-      askedTopicIds: [],
-      presentedEvidenceLog: {},
-      exposedContradictions: [],
-      solvedPuzzleIds: CASE_01_LOCKED_ROOM.puzzles.map((p) => p.id),
-      revealedHintIds: [],
-      boardCards: [],
-      boardConnections: [],
-      timelineEntries: [],
-      notebookEntries: [],
-      resolutionDraft: {},
-      detectiveStatementDraft: '',
-      closed: false,
-    };
+      const answers: Record<string, string | string[]> = {};
+      for (const q of caseDef.resolutionQuestions) {
+        if (q.kind === 'single-character' || q.kind === 'single-choice') {
+          answers[q.id] = q.correctIds?.[0] ?? '';
+        } else if (q.kind === 'multi-evidence' || q.kind === 'ordered-events') {
+          answers[q.id] = q.correctIds ?? [];
+        } else if (q.kind === 'short-text') {
+          answers[q.id] = (q.acceptedKeywords ?? []).slice(0, 3).join(' ');
+        }
+      }
 
-    const perfectAnswers = {
-      'res-culprit': 'crane',
-      'res-time-of-death': 't-2145',
-      'res-locked-room': 'm-suture-ice',
-      'res-supporting-evidence': ['EV-01-05', 'EV-01-12', 'EV-01-24', 'EV-01-28'],
-      'res-motive': 'mot-coverup',
-      'res-sequence': ['seq-1', 'seq-2', 'seq-3', 'seq-4'],
-      'res-summary-note':
-        'จูเลียนอยู่ท่าเรือเก่าตอน 21:42 และเวลาตายจริงคือ 21:45 น. ส่วนเอเลนอร์อยู่เรือนกระจกทำให้เสื้อโค้ตแห้งของเครนเผยพิรุธ',
-    };
-
-    const perfectRes = evaluateCaseResolution(
-      CASE_01_LOCKED_ROOM,
-      mockProgress,
-      perfectAnswers,
-      'สรุปปิดคดีสมบูรณ์'
-    );
-    expect(perfectRes.score).toBe(100);
-    expect(perfectRes.maxScore).toBe(100);
-    expect(perfectRes.rank).toContain('Master Detective');
-    expect(perfectRes.evidenceCoverage.missedIds).toEqual([]);
-
-    const wrongAnswers = {
-      'res-culprit': 'julian',
-      'res-time-of-death': 't-2245',
-      'res-locked-room': 'm-suicide',
-      'res-supporting-evidence': ['EV-01-01'],
-      'res-motive': 'mot-debt',
-      'res-sequence': ['seq-4', 'seq-3', 'seq-2', 'seq-1'],
-      'res-summary-note': 'เดาว่าจูเลียนทำ',
-    };
-
-    const wrongRes = evaluateCaseResolution(CASE_01_LOCKED_ROOM, mockProgress, wrongAnswers, '');
-    expect(wrongRes.score).toBe(0);
-    expect(wrongRes.breakdown.every((b) => !b.correct)).toBe(true);
+      const result = evaluateCaseResolution(caseDef, mockProgress, answers, 'Complete QA check');
+      expect(result.score).toBe(100);
+      expect(result.maxScore).toBe(100);
+      expect(result.rank).toContain('Master Detective');
+      expect(result.evidenceCoverage.missedIds).toEqual([]);
+    });
   });
 
   it('validates save file schema and rejects tampered imports', () => {

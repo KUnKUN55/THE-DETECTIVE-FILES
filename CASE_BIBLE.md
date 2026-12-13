@@ -122,3 +122,28 @@
 - **Level 1 (Subtle)**: ชี้ให้ตรวจสอบความสอดคล้องของเวลาเสียชีวิตระหว่างนาฬิกากับรายงานชันสูตร และตรวจสถานที่ที่ยังไม่เคยลงพื้นที่
 - **Level 2 (Directional)**: ชี้ให้เทียบอุณหภูมิศพ 34.1°C กับรายงานไฟดับ 21:50 น., เปรียบเทียบ Codicil ฉบับห้องทำงานกับสำเนาของคลาร่าและหัวกระดาษห้องแล็บ, และนำ Call Log 21:42 น. ไปคุยกับคลาร่า / ผ้าเช็ดหน้าไปคุยกับเอเลนอร์
 - **Level 3 (Strong)**: อธิบายแนวคิดเรื่อง "เวลาตายจริง 21:45 น." ที่ทำให้ Alibi ของจูเลียนสมบูรณ์และทำลาย Alibi ของผู้ที่อยู่ลำพังช่วง 21:20–22:00 น., แนะวิธีใช้ข้อมูลข่าวปี 1979 (`1979` + `04`) เปิดตู้เซฟ, และชี้ความเชื่อมโยงระหว่างเส้นเอ็น Prolene 2-0 กับแอ่งน้ำใต้หิ้งหนังสือ
+
+---
+
+## MASTER CAMPAIGN QA TRUTH TABLE — CASES 02 TO 12 (THE ASHFORD FILES)
+
+ตารางเฉลยสำหรับทีม QA เพื่อตรวจสอบความต่อเนื่องของจักรวาล รหัสปริศนา และความเชื่อมโยงตลอดทั้งแคมเปญ 12 คดี:
+
+| Case | Title | Primary Location | Culprit (`id`) | Evidence Count | Puzzle Answers (Cipher / Time / Doc / Safe) | Campaign Hook |
+|---|---|---|---|---|---|---|
+| **CASE 01** | ห้องปิดตายแห่งคฤหาสน์แบล็กวูด | `blackwood-mansion` | ดร. มาร์ติน เครน (`crane`) | 28 | `VESPERA` (`YHVSHUD`), `197904`, `21:45`, `2` | ซองจดหมาย ส.ส. ฮาร์เกรฟส์ → Case 02 |
+| **CASE 02** | จดหมายที่หายไปจากศาลาว่าการ | `city-hall` | มาร์กาเร็ต โคล (`cole`) | 21 | `NORTHERN` (`QRUWKHUQ`), `A`, `197914` | สายส่งสารขบวนรถไฟสายเหนือ 22:10 น. → Case 03 |
+| **CASE 03** | ผู้โดยสารคนสุดท้ายขบวนสายเหนือ | `old-railway-station` | วอลเตอร์ ฟินช์ (`finch`) | 22 | `REDMIRE` (`UHGPLUH`), `22:48`, `3848` | ตัวตนลับอัลเบิร์ต กรีน / โบสถ์เซนต์แมรี → Case 04 |
+| **CASE 04** | ตัวตนที่ถูกสวมรอย | `st-marys-church` | วิกเตอร์ ฮอลโลเวย์ / อัลเบิร์ต กรีน (`holloway`) | 21 | `ALBERT GREEN` (`DOEHUW JUHHQ`), `18`, `197919` | กล่องวัตถุพยานปี 1979 เรือนจำเวสต์บริดจ์ → Case 05 |
+| **CASE 05** | หลักฐานที่ถูกลืมจากปี 1979 | `westbridge-prison` | กัปตันไซลาส เกรย์สัน (`grayson`) | 22 | `PHOSPHORUS` (`SKRVSKRUXV`), `4`, `790742` | ห้องแบล็กเมล์เครือข่าย ณ โรงแรมริเวอร์ไซด์ → Case 06 |
+| **CASE 06** | พยานผู้ปิดปากเงียบ | `riverside-hotel` | นิโคลัส เรดมอนด์ (`redmond`) | 21 | `BLACKMAIL` (`EODFNPDLO`), `22:18`, `7904` | บัญชีฟอกเงินธนาคารแวนเดอร์บิลต์ → Case 07 |
+| **CASE 07** | ห้องทำงานที่ว่างเปล่า | `private-banking` | ออสวอลด์ แวนเดอร์บิลต์ (`vanderbilt`) | 22 | `BULLION` (`EXOOLRQ`), `22:05`, `192404` | พันธสัญญาปี 1924 ปีกตะวันออกแบล็กวูด → Case 08 |
+| **CASE 08** | มรดกสีเลือดแห่งตระกูลแบล็กวูด | `blackwood-mansion` | อาร์ชิบัลด์ เวน (`vane`) | 22 | `SEVENTH` (`VHYHQWK`), `7`, `192407` | นัดพบสายข่าวคืนงานกาล่าโรงละครหลวง → Case 09 |
+| **CASE 09** | พยานยืนยันที่อยู่ที่เป็นไปไม่ได้ | `royal-theatre` | เซบาสเตียน โครว์ (`crow`) | 22 | `MIDTOWN` (`PLGWRZQ`), `20:24`, `194344` | กฎบัตรเมืองปี 1898 ที่ถูกปลอมในหอจดหมายเหตุ → Case 10 |
+| **CASE 10** | ประวัติศาสตร์ที่ถูกเขียนใหม่ | `city-archives` | ดร. เฮเลนา คอร์ดเวลล์ (`cordwell`) | 21 | `SEVENTH` (`VHYHQWK`), `4`, `189807` | รอยรั่วข้อมูลและหนอนในกรมตำรวจแอชฟอร์ด → Case 11 |
+| **CASE 11** | เส้นด้ายแห่งเครือข่าย | `ashford-pd` | รอง ผบ.ตร. เคนเนธ เวลส์ (`wells`) | 22 | `SENTINEL` (`VHQWLQHO`), `02:14`, `197902` | ตัวตน "THE ARCHITECT" ณ พิพิธภัณฑ์แอชฟอร์ด → Case 12 |
+| **CASE 12** | ความจริงบทสุดท้ายแห่งแอชฟอร์ด | `ashford-museum` | ลอร์ด อลิสแตร์ แอชเวิร์ธ (`ashworth`) | 24 | `ARCHITECT` (`DUFKLWHFW`), `21:38`, `3`, `189801` | ปิดฉากแคมเปญ THE ASHFORD FILES สมบูรณ์ |
+
+- **Total Playable Main Cases**: **12 / 12**
+- **Total Unique Evidence Items**: **268** (100% reachability verified by automated Vitest suite)
+- **Total Interactive Spatial Blueprints**: **5** (`EV-01-10` Blackwood Mansion, `EV-03-03` Northern Express Train, `EV-07-03` Vanderbilt Private Bank, `EV-09-03` Royal Theatre & Midtown Underground Tunnel, `EV-12-03` Ashford Museum & 1898 Founders Vault)

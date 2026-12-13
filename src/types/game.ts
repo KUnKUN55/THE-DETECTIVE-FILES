@@ -30,6 +30,25 @@ export interface EvidenceHotspot {
   clueTag?: string;
 }
 
+export interface SpatialBlueprintZone {
+  id: string;
+  label: string;
+  sublabel?: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  detail: string;
+  accent?: 'brass' | 'burgundy' | 'sage' | 'navy';
+}
+
+export interface SpatialBlueprintSpec {
+  title: string;
+  subtitle: string;
+  zones: SpatialBlueprintZone[];
+  routes?: { fromX: number; fromY: number; toX: number; toY: number; label?: string }[];
+}
+
 export interface DocumentField {
   label: string;
   value: string;
@@ -66,6 +85,7 @@ export interface EvidenceItem {
   description: string;
   image?: string;
   document?: EvidenceDocumentContent;
+  spatialBlueprint?: SpatialBlueprintSpec;
   confirmedFacts: string[];
   uncertainLeads: string[];
   relatedCharacterIds: string[];
@@ -131,6 +151,19 @@ export interface CharacterProfile {
   defaultFallbackReaction: string;
 }
 
+export interface LocationInspectionPoint {
+  id: string;
+  title: string;
+  description: string;
+  unlocksEvidenceIds: string[];
+}
+
+export interface CaseLocationOverride {
+  narrative: string;
+  points: LocationInspectionPoint[];
+  associatedCharacterIds?: string[];
+}
+
 export interface CityLocation {
   id: string;
   name: string;
@@ -144,12 +177,7 @@ export interface CityLocation {
   relatedCaseIds: string[];
   activeInCase01: boolean;
   inspectionNarrative?: string;
-  inspectionPoints?: {
-    id: string;
-    title: string;
-    description: string;
-    unlocksEvidenceIds: string[];
-  }[];
+  inspectionPoints?: LocationInspectionPoint[];
   associatedCharacterIds?: string[];
 }
 
@@ -165,6 +193,9 @@ export interface PuzzleDefinition {
   explanationOnSolve: string;
   unlocksEvidenceIds: string[];
   hintSteps: [string, string];
+  /** Optional interactive helper config */
+  cipherText?: string;
+  keypadLength?: number;
 }
 
 export interface HintItem {
@@ -201,12 +232,18 @@ export interface CaseDefinition {
   incidentDate: string;
   openedDate: string;
   primaryLocationId: string;
+  primaryLocationLabel?: string;
   status: 'playable' | 'sealed';
   coverImage: string;
   victimName: string;
   briefingSummary: string;
   briefingReport: string[];
   investigationObjectives: string[];
+  /** Case-specific inspection points mapped by Ashford City locationId */
+  locationInspections?: Record<string, CaseLocationOverride>;
+  /** Optional starter board/timeline/notes seeded on first open */
+  starterTimeline?: Omit<TimelineEntry, 'id'>[];
+  starterNote?: { title: string; content: string };
   characters: CharacterProfile[];
   evidence: EvidenceItem[];
   puzzles: PuzzleDefinition[];

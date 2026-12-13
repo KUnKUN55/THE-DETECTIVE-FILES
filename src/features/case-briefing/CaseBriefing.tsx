@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, Calendar, CheckSquare, MapPin, Play, User } from 'lucide-react';
-import { PLAYABLE_CASES } from '../../data/cases/case01';
+import { PLAYABLE_CASES } from '../../data/cases';
+import { ASHFORD_LOCATIONS } from '../../data/locations/ashfordCity';
 import { useGameStore } from '../../stores/useGameStore';
 
 export const CaseBriefing: React.FC = () => {
@@ -60,7 +61,9 @@ export const CaseBriefing: React.FC = () => {
               <div>
                 <div className="font-mono text-parchment-400">สถานที่หลัก</div>
                 <div className="text-parchment-100 font-medium mt-0.5">
-                  คฤหาสน์แบล็กวูด (ห้องทำงานชั้น 2)
+                  {caseDef.primaryLocationLabel ??
+                    ASHFORD_LOCATIONS.find((l) => l.id === caseDef.primaryLocationId)?.name ??
+                    'Ashford City'}
                 </div>
               </div>
             </div>

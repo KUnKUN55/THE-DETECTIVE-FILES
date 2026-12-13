@@ -79,7 +79,138 @@ export const ArchivalDocumentRenderer: React.FC<Props> = ({ evidence, zoom = 1 }
     );
   }
 
-  // 2. Interactive Architectural Floorplan (EV-01-10)
+  // 2A. Generic Interactive Spatial Blueprint (Train Cars, Bank Vault, Underground Tunnel, Museum, etc.)
+  if (evidence.spatialBlueprint) {
+    const bp = evidence.spatialBlueprint;
+    const activeZone =
+      bp.zones.find((z) => z.id === selectedRoom) ?? bp.zones[0];
+
+    const accentFills: Record<string, string> = {
+      brass: 'rgba(197,155,87,0.28)',
+      burgundy: 'rgba(130,36,46,0.42)',
+      sage: 'rgba(76,111,94,0.38)',
+      navy: 'rgba(27,42,62,0.85)',
+    };
+
+    return (
+      <div className="space-y-4">
+        <div
+          className="rounded-lg border border-brass-500/40 bg-[#101c2a] p-4 shadow-dossier overflow-x-auto"
+          style={{ transform: `scale(${zoom})`, transformOrigin: 'top center' }}
+        >
+          <div className="flex items-center justify-between mb-3 border-b border-brass-500/20 pb-2">
+            <div>
+              <div className="text-xs font-mono uppercase tracking-widest text-brass-400">
+                INTERACTIVE SPATIAL SCHEMATIC • {evidence.code}
+              </div>
+              <div className="font-serif text-lg text-parchment-100">{bp.title}</div>
+              <div className="text-xs text-parchment-300/75">{bp.subtitle}</div>
+            </div>
+            <span className="text-[11px] font-mono text-parchment-300/70">คลิกโซนเพื่อตรวจสอบ</span>
+          </div>
+
+          <svg viewBox="0 0 820 340" className="w-full h-auto min-w-[540px]">
+            <defs>
+              <pattern id="bpGridDyn" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(197,155,87,0.12)" strokeWidth="0.6" />
+              </pattern>
+            </defs>
+            <rect width="820" height="340" fill="url(#bpGridDyn)" rx="6" />
+            {bp.routes?.map((r, i) => (
+              <g key={i}>
+                <line
+                  x1={r.fromX}
+                  y1={r.fromY}
+                  x2={r.toX}
+                  y2={r.toY}
+                  stroke="#f87171"
+                  strokeWidth="2.5"
+                  strokeDasharray="6 4"
+                />
+                {r.label && (
+                  <text
+                    x={(r.fromX + r.toX) / 2}
+                    y={(r.fromY + r.toY) / 2 - 6}
+                    textAnchor="middle"
+                    fill="#fca5a5"
+                    fontSize="10"
+                    fontFamily="monospace"
+                  >
+                    {r.label}
+                  </text>
+                )}
+              </g>
+            ))}
+            {bp.zones.map((z) => {
+              const isSelected = activeZone?.id === z.id;
+              return (
+                <g
+                  key={z.id}
+                  onClick={() => {
+                    audioEngine.playSfx('click');
+                    setSelectedRoom(z.id);
+                  }}
+                  className="cursor-pointer"
+                >
+                  <rect
+                    x={z.x}
+                    y={z.y}
+                    width={z.w}
+                    height={z.h}
+                    rx="5"
+                    fill={isSelected ? 'rgba(197,155,87,0.34)' : accentFills[z.accent ?? 'navy']}
+                    stroke={isSelected ? '#ead0a1' : '#9cc3e6'}
+                    strokeWidth={isSelected ? 2.5 : 1.5}
+                  />
+                  <text
+                    x={z.x + z.w / 2}
+                    y={z.y + z.h / 2 - (z.sublabel ? 4 : 0)}
+                    textAnchor="middle"
+                    fill="#faf6ee"
+                    fontSize="12"
+                    fontWeight="bold"
+                  >
+                    {z.label}
+                  </text>
+                  {z.sublabel && (
+                    <text
+                      x={z.x + z.w / 2}
+                      y={z.y + z.h / 2 + 14}
+                      textAnchor="middle"
+                      fill="#d9b577"
+                      fontSize="10"
+                    >
+                      {z.sublabel}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+
+        {activeZone && (
+          <div className="noir-panel rounded-lg p-4 border-l-4 border-l-brass-500">
+            <h4 className="font-semibold text-brass-300 text-sm mb-1">{activeZone.label}</h4>
+            <p className="text-sm text-parchment-200 leading-relaxed">{activeZone.detail}</p>
+          </div>
+        )}
+
+        {evidence.document?.fields && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {evidence.document.fields.map((f, i) => (
+              <div key={i} className="noir-panel rounded-lg p-3">
+                <div className="text-xs font-mono text-brass-400 mb-1">{f.label}</div>
+                <div className="text-sm text-parchment-100">{f.value}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 2B. Interactive Architectural Floorplan (Blackwood Mansion EV-01-10)
   if (evidence.template === 'floorplan') {
     const roomInfo: Record<string, { title: string; note: string }> = {
       study: {

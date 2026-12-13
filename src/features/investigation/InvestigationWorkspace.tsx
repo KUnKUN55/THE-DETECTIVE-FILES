@@ -14,7 +14,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { PLAYABLE_CASES } from '../../data/cases/case01';
+import { PLAYABLE_CASES } from '../../data/cases';
 import { useGameStore } from '../../stores/useGameStore';
 import { WorkspaceTab } from '../../types/game';
 import { EvidenceBoard } from './EvidenceBoard';

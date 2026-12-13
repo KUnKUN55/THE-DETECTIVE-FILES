@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   Award,
   CheckCircle2,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { CaseDefinition, CaseProgressState, ResolutionQuestion } from '../../types/game';
 import { useGameStore } from '../../stores/useGameStore';
+import { getNextCaseId } from '../../data/cases';
 
 interface Props {
   caseDef: CaseDefinition;
@@ -27,7 +29,9 @@ export const CaseResolutionPanel: React.FC<Props> = ({ caseDef, progress }) => {
     resetCaseProgress,
     openEvidenceViewer,
     setActiveTab,
+    startOrContinueCase,
   } = useGameStore();
+  const nextCaseId = getNextCaseId(caseDef.id);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -185,14 +189,26 @@ export const CaseResolutionPanel: React.FC<Props> = ({ caseDef, progress }) => {
           >
             กลับไปตรวจแฟ้มหลักฐานย้อนหลัง
           </button>
-          <button
-            type="button"
-            onClick={() => resetCaseProgress(caseDef.id)}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-burgundy-800 hover:bg-burgundy-700 text-xs text-parchment-50 font-semibold"
-          >
-            <RotateCcw className="w-4 h-4" />
-            เล่นคดีที่ 01 ใหม่อีกครั้ง
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => resetCaseProgress(caseDef.id)}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-charcoal-850 hover:bg-burgundy-800 text-xs text-parchment-100 border border-charcoal-700 font-semibold"
+            >
+              <RotateCcw className="w-4 h-4" />
+              เล่น{caseDef.caseNumber} ใหม่อีกครั้ง
+            </button>
+            {nextCaseId && (
+              <button
+                type="button"
+                onClick={() => startOrContinueCase(nextCaseId, true)}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-brass-500 hover:bg-brass-400 text-xs text-charcoal-950 font-bold shadow-dossier"
+              >
+                เปิดแฟ้มคดีถัดไป
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -439,7 +455,7 @@ export const CaseResolutionPanel: React.FC<Props> = ({ caseDef, progress }) => {
           <div className="noir-panel rounded-xl p-6 max-w-md w-full space-y-4 border border-brass-500/45">
             <h3 className="font-serif text-2xl text-parchment-50 flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-brass-400" />
-              ยืนยันการปิดสำนวนคดีที่ 01?
+              ยืนยันการปิดสำนวน {caseDef.caseNumber}?
             </h3>
             <p className="text-sm text-parchment-200 leading-relaxed">
               คุณและคู่หูตรวจสอบหลักฐาน ({progress.discoveredEvidenceIds.length}/{caseDef.evidence.length} ชิ้น)
