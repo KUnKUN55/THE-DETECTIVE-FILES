@@ -1,8 +1,10 @@
-const CACHE_NAME = 'detective-files-v2';
+const CACHE_NAME = 'detective-files-v3';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
+  '/favicon.svg',
   '/manifest.json',
+  '/images/logo-emblem.svg',
   '/images/detective-office-bg.jpg',
   '/images/ashford-city-map.jpg',
   '/images/blackwood-mansion-ext.jpg',

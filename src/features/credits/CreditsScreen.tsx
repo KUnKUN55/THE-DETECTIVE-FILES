@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, Award, ShieldCheck } from 'lucide-react';
 import { useGameStore } from '../../stores/useGameStore';
+import { GameLogo } from '../../components/GameLogo';
 
 export const CreditsScreen: React.FC = () => {
   const { setScreen } = useGameStore();
@@ -18,11 +19,8 @@ export const CreditsScreen: React.FC = () => {
 
         <div className="noir-panel rounded-2xl p-8 space-y-6 border border-brass-500/35">
           <div className="text-center space-y-2 border-b border-brass-500/20 pb-6">
-            <div className="font-mono text-xs text-brass-400 tracking-widest">
-              ORIGINAL COOPERATIVE MYSTERY EXPERIENCE
-            </div>
-            <h1 className="font-serif text-4xl font-bold text-parchment-50">THE DETECTIVE FILES</h1>
-            <p className="font-serif italic text-lg text-brass-300">
+            <GameLogo variant="seal" />
+            <p className="font-serif italic text-lg text-brass-300 pt-1">
               “Two Minds. Countless Clues. One Truth.”
             </p>
           </div>

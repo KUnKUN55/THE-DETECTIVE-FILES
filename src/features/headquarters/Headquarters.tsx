@@ -11,6 +11,7 @@ import {
 import { ASHFORD_CAMPAIGN, CAMPAIGN_CASE_LIST, CampaignCaseOverview } from '../../data/campaigns/ashfordFiles';
 import { ALL_CASES_LIST, PLAYABLE_CASES } from '../../data/cases';
 import { useGameStore } from '../../stores/useGameStore';
+import { GameLogo } from '../../components/GameLogo';
 
 export const Headquarters: React.FC = () => {
   const { activeCaseId, cases, setScreen, startOrContinueCase } = useGameStore();
@@ -43,7 +44,7 @@ export const Headquarters: React.FC = () => {
     <div className="min-h-screen bg-charcoal-950 text-parchment-100">
       <header className="border-b border-brass-500/25 bg-charcoal-950/95 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3.5">
             <button
               type="button"
               onClick={() => setScreen('main-menu')}
@@ -52,11 +53,12 @@ export const Headquarters: React.FC = () => {
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
+            <GameLogo variant="header" className="hidden sm:inline-flex pr-3 border-r border-brass-500/20" />
             <div>
               <div className="text-[11px] font-mono text-brass-400 tracking-widest">
                 DETECTIVE HEADQUARTERS • ASHFORD PRIVATE INVESTIGATIONS
               </div>
-              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-parchment-50">
+              <h1 className="font-serif text-xl sm:text-2xl font-bold text-parchment-50">
                 {ASHFORD_CAMPAIGN.title} — {ASHFORD_CAMPAIGN.thaiTitle}
               </h1>
             </div>

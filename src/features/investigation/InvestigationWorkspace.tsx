@@ -115,7 +115,7 @@ export const InvestigationWorkspace: React.FC = () => {
       {/* Top Investigation Command Header */}
       <header className="sticky top-0 z-40 bg-charcoal-950/95 backdrop-blur border-b border-brass-500/25 px-4 py-2.5">
         <div className="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-3">
-          {/* Left: Back & Case Identity */}
+          {/* Left: Back, Emblem & Case Identity */}
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -125,6 +125,11 @@ export const InvestigationWorkspace: React.FC = () => {
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
+            <img
+              src="/images/logo-emblem.svg"
+              alt="THE DETECTIVE FILES"
+              className="w-9 h-9 rounded-full border border-brass-500/40 shadow-md hidden sm:block shrink-0"
+            />
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-burgundy-800/80 text-parchment-100">

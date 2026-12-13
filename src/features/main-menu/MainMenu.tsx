@@ -13,6 +13,7 @@ import {
 import { useGameStore } from '../../stores/useGameStore';
 import { audioEngine } from '../../services/audioEngine';
 import { ALL_CASES_LIST, PLAYABLE_CASES } from '../../data/cases';
+import { GameLogo } from '../../components/GameLogo';
 
 export const MainMenu: React.FC = () => {
   const { activeCaseId, cases, settings, setScreen, startOrContinueCase, updateSettings } =
@@ -90,15 +91,7 @@ export const MainMenu: React.FC = () => {
             2-PLAYER LOCAL COOPERATIVE MYSTERY • ASHFORD CITY 1994
           </div>
 
-          <div className="space-y-2">
-            <h1 className="font-serif text-5xl sm:text-7xl font-bold tracking-wider text-parchment-50 drop-shadow-lg leading-none">
-              THE DETECTIVE
-              <span className="block text-brass-400 mt-1">FILES</span>
-            </h1>
-            <p className="font-serif italic text-xl sm:text-2xl text-parchment-300">
-              “Two Minds. Countless Clues. One Truth.”
-            </p>
-          </div>
+          <GameLogo variant="hero" />
 
           <p className="text-sm sm:text-base text-parchment-200/90 max-w-xl leading-relaxed">
             เกมสืบสวนสอบสวนเชิงลึกสำหรับคู่หูนักสืบ 2 คนบนหน้าจอเดียว — อ่านเอกสารนิติเวช,

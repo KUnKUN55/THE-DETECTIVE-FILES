@@ -27,6 +27,7 @@
 | `railway-station-noir.jpg` | สถานีรถไฟเก่าแอชฟอร์ดยามค่ำคืน (Case 03 & 09) | Original AI-Generated Asset for this Project |
 | `royal-theatre-noir.jpg` | โรงละครหลวงแอชฟอร์ด (Case 09) | Original AI-Generated Asset for this Project |
 | `archives-museum-noir.jpg` | หอจดหมายเหตุและพิพิธภัณฑ์แอชฟอร์ด (Case 10 & 12) | Original AI-Generated Asset for this Project |
+| `logo-emblem.svg` / `favicon.svg` | โลโก้ตราประจำเกม THE DETECTIVE FILES (แว่นขยายทองเหลือง รูกุญแจ ปากกาหมึกซึม และตราครั่ง) | Original Vector Artwork for this Project |
 | `portraitCatalog.ts` | ภาพบุคคลแนว Editorial Noir SVG สำหรับตัวละครคดี 02–12 | Original Procedural Vector Artwork for this Project |
 
 ### Archival Documentary Evidence & Floorplans
