@@ -1,0 +1,9 @@
+{
+  "name": "THE DETECTIVE FILES — The Ashford Files",
+  "short_name": "Detective Files",
+  "description": "Two Minds. Countless Clues. One Truth. Local 2-Player Cooperative Mystery Investigation Game",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0c0f",
+  "theme_color": "#101216"
+}
