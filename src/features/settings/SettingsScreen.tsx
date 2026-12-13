@@ -142,6 +142,73 @@ export const SettingsScreen: React.FC = () => {
           </div>
         </section>
 
+        {/* Gameplay Difficulty & Asymmetric 2-Player Co-op Rules */}
+        <section className="noir-panel rounded-xl p-6 space-y-5">
+          <div>
+            <h2 className="font-serif text-xl text-brass-300">
+              ระดับความยากและกติกาการสืบสวน (Difficulty &amp; Co-op Rules)
+            </h2>
+            <p className="text-xs text-parchment-400 mt-0.5">
+              เลือกระดับความเข้มข้นของข้อมูลดิบ เวลาสืบสวน และระบบแบ่งบทบาท 2 นักสืบ
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {(
+              [
+                {
+                  id: 'rookie',
+                  title: 'Rookie (นักสืบฝึกหัด)',
+                  desc: 'แสดงคำถาม Open Leads, บทสรุปหลักฐาน, บันทึกตั้งต้น และไม่ลงโทษเมื่อยื่นหลักฐานผิด',
+                },
+                {
+                  id: 'detective',
+                  title: 'Detective (นักสืบภาคสนาม • แนะนำ)',
+                  desc: 'ข้อมูลดิบล้วน! ซ่อน Open Leads, สมุดบันทึกเริ่มว่าง และพยานจะเรียกทนายหากยื่นหลักฐานผิดครบ 3 ครั้ง',
+                },
+                {
+                  id: 'inspector',
+                  title: 'Inspector (สารวัตรสืบสวน • สมจริง)',
+                  desc: 'เหมือน Detective + เพิ่มชั่วโมงสืบสวน 24 ชม. (3 วัน × 8 ชม.) และเหตุการณ์กดดันในวันที่ 2–3',
+                },
+              ] as const
+            ).map((mode) => (
+              <button
+                key={mode.id}
+                type="button"
+                onClick={() => updateSettings({ difficultyMode: mode.id })}
+                className={`text-left p-4 rounded-xl border transition-all space-y-1.5 ${
+                  settings.difficultyMode === mode.id
+                    ? 'bg-brass-500/15 border-brass-400 ring-1 ring-brass-400/50'
+                    : 'bg-charcoal-950/75 border-charcoal-800 hover:border-brass-500/45'
+                }`}
+              >
+                <div className="font-semibold text-sm text-parchment-50">{mode.title}</div>
+                <p className="text-xs text-parchment-300/85 leading-relaxed">{mode.desc}</p>
+              </button>
+            ))}
+          </div>
+
+          <label className="flex items-start justify-between gap-4 p-4 rounded-xl bg-charcoal-950/85 border border-brass-500/30 cursor-pointer">
+            <div className="space-y-1">
+              <div className="text-sm font-semibold text-brass-300">
+                เปิดโหมดแบ่งบทบาท 2 นักสืบ + ข้อมูลลับเฉพาะคน (Asymmetric Hot-Seat Co-op)
+              </div>
+              <p className="text-xs text-parchment-300/85 leading-relaxed">
+                • <strong>{settings.detectiveOneName} (สายนิติเวช):</strong> อ่านรายงานชันสูตร/แล็บ, ห้องถอดรหัส และบันทึกแล็บลับได้คนเดียว
+                <br />• <strong>{settings.detectiveTwoName} (สายภาคสนาม):</strong> ลงพื้นที่ตรวจค้น, สอบปากคำซักค้าน และอ่านภาษากายลับพยานได้คนเดียว
+                <br />• สลับตาเล่นผ่านม่านความเป็นส่วนตัว &quot;ส่งเครื่องให้คู่หู&quot; (แนว Keep Talking and Nobody Explodes)
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.coopAsymmetricMode}
+              onChange={(e) => updateSettings({ coopAsymmetricMode: e.target.checked })}
+              className="accent-brass-500 w-5 h-5 mt-1 shrink-0"
+            />
+          </label>
+        </section>
+
         {/* 2-Player Co-op Identities & Accessibility */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="noir-panel rounded-xl p-5 space-y-3.5">

@@ -128,6 +128,17 @@ export interface EvidencePresentationRule {
   unlocksTopicIds?: string[];
 }
 
+export interface TestimonyLine {
+  id: string;
+  text: string;
+  contradictingEvidenceIds?: string[];
+  contradictionReaction?: string;
+  contradictionSummary?: string;
+  isInnocentLie?: boolean;
+  innocentLieReason?: string;
+  unlocksEvidenceIds?: string[];
+}
+
 export interface CharacterProfile {
   id: string;
   name: string;
@@ -144,6 +155,14 @@ export interface CharacterProfile {
   /** Hidden from UI; used only in Case Resolution debrief & automated QA */
   internalSecret: string;
   internalMotive: string;
+  /** Optional non-murder personal secret (red herring) */
+  personalRedHerring?: {
+    title: string;
+    detail: string;
+    triggerEvidenceId?: string;
+  };
+  /** Ace Attorney style line-by-line testimony statements */
+  testimonyLines?: TestimonyLine[];
   isCulprit?: boolean;
   isVictim?: boolean;
   topics: InterrogationTopic[];
@@ -206,11 +225,41 @@ export interface HintItem {
   content: string;
 }
 
+export interface DeductionRule {
+  id: string;
+  evidenceIds: [string, string];
+  title: string;
+  conclusion: string;
+  category: 'mechanism' | 'timeline' | 'alibi' | 'motive';
+}
+
+export interface ObraDinnSlot {
+  id: string;
+  prefix: string;
+  suffix?: string;
+  kind: 'character' | 'time' | 'evidence' | 'deduction';
+  correctValues: string[];
+  placeholder?: string;
+}
+
+export interface SceneReconstructionSpec {
+  title: string;
+  subtitle: string;
+  zones: { id: string; label: string; sublabel: string }[];
+  assignments: {
+    id: string;
+    time: string;
+    characterId: string;
+    prompt: string;
+    correctZoneId: string;
+  }[];
+}
+
 export interface ResolutionQuestion {
   id: string;
   title: string;
   prompt: string;
-  kind: 'single-character' | 'single-choice' | 'multi-evidence' | 'ordered-events' | 'short-text';
+  kind: 'single-character' | 'single-choice' | 'multi-evidence' | 'ordered-events' | 'short-text' | 'time-input';
   options?: { id: string; label: string; sublabel?: string }[];
   correctIds?: string[];
   minCorrectEvidence?: number;
@@ -244,6 +293,18 @@ export interface CaseDefinition {
   /** Optional starter board/timeline/notes seeded on first open */
   starterTimeline?: Omit<TimelineEntry, 'id'>[];
   starterNote?: { title: string; content: string };
+  /** Deduction Space combinable pairs */
+  deductions?: DeductionRule[];
+  /** Obra Dinn-style fill-in-the-blank structured verdict slots (confirmed in batches of 3) */
+  obraDinnSlots?: ObraDinnSlot[];
+  /** Interactive final crime scene spatial/time reconstruction */
+  sceneReconstruction?: SceneReconstructionSpec;
+  /** Carryover intel unlocked for subsequent campaign cases upon closing this case */
+  carryoverReward?: {
+    id: string;
+    title: string;
+    detail: string;
+  };
   characters: CharacterProfile[];
   evidence: EvidenceItem[];
   puzzles: PuzzleDefinition[];
@@ -349,7 +410,28 @@ export interface CaseProgressState {
   detectiveStatementDraft: string;
   submittedResolution?: ResolutionSubmission;
   closed: boolean;
+  /** In-game investigation clock (Inspector mode: 3 days × 8h = 24h) */
+  hoursUsed?: number;
+  triggeredPressureEvents?: string[];
+  /** Witness cooperation stakes: 3 wrong evidence presentations → witness calls lawyer */
+  witnessMistakes?: Record<string, number>;
+  witnessLawyeredIds?: string[];
+  /** Cross-examination lines already broken */
+  brokenTestimonyLineIds?: string[];
+  /** Deduction Space unlocked conclusions */
+  unlockedDeductionIds?: string[];
+  /** Obra Dinn fill-in-the-blank draft & confirmed slot IDs (locked in groups of 3) */
+  obraDinnDraft?: Record<string, string>;
+  confirmedObraDinnSlotIds?: string[];
+  /** Crime Scene Reconstruction assignments */
+  reconstructionDraft?: Record<string, string>;
+  /** 2-Player Independent Dual Submission drafts */
+  dualDraftD1?: Record<string, string | string[]>;
+  dualDraftD2?: Record<string, string | string[]>;
+  dualSubmissionStage?: 'joint' | 'd1-drafting' | 'handoff-to-d2' | 'd2-drafting' | 'comparing';
 }
+
+export type DifficultyMode = 'rookie' | 'detective' | 'inspector';
 
 export interface GameSettings {
   masterVolume: number;
@@ -362,6 +444,8 @@ export interface GameSettings {
   detectiveOneName: string;
   detectiveTwoName: string;
   language: 'th' | 'th-en';
+  difficultyMode: DifficultyMode;
+  coopAsymmetricMode: boolean;
 }
 
 export interface SaveSlotSnapshot {

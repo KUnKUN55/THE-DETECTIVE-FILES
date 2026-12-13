@@ -3,12 +3,18 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  EyeOff,
   FileSearch,
+  Gavel,
+  Heart,
+  Lock,
   MessageSquare,
   Pin,
   PlusCircle,
+  Scale,
   ShieldAlert,
   Sparkles,
+  UserCheck,
 } from 'lucide-react';
 import { CaseDefinition, CaseProgressState, CharacterProfile } from '../../types/game';
 import { useGameStore } from '../../stores/useGameStore';
@@ -19,12 +25,14 @@ interface Props {
 }
 
 interface DialogueEntry {
-  kind: 'topic' | 'evidence';
+  kind: 'topic' | 'evidence' | 'cross-exam';
   title: string;
   questionOrItem: string;
   response: string;
   demeanor?: string;
   exposesContradiction?: boolean;
+  isInnocentLie?: boolean;
+  innocentLieReason?: string;
   timelineSuggestion?: {
     date: string;
     time: string;
@@ -37,8 +45,12 @@ interface DialogueEntry {
 export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
   const {
     activeDetectiveTurn,
+    settings,
+    setActiveDetectiveTurn,
     askInterrogationTopic,
     presentEvidenceToCharacter,
+    crossExamineTestimonyLine,
+    requestOfficialSummons,
     pinCharacterToBoard,
     addTimelineEntry,
     pushToast,
@@ -51,6 +63,9 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
 
   const [selectedCharId, setSelectedCharId] = useState<string>(interviewable[0]?.id ?? 'eleanor');
   const [presentEvidenceId, setPresentEvidenceId] = useState<string>('');
+  const [selectedLineId, setSelectedLineId] = useState<string>('');
+  const [crossExamEvidenceId, setCrossExamEvidenceId] = useState<string>('');
+  const [showD2SecretImpression, setShowD2SecretImpression] = useState<boolean>(false);
   const [activeLog, setActiveLog] = useState<Record<string, DialogueEntry[]>>({});
 
   const character: CharacterProfile =
@@ -61,7 +76,39 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
     [caseDef.evidence, progress.discoveredEvidenceIds]
   );
 
+  // Asymmetric 2-Player Role Gate: Detective 2 leads Field & Interrogation!
+  const isRoleBlocked = settings.coopAsymmetricMode && activeDetectiveTurn !== 'D2';
+
+  const stakesEnabled = settings.difficultyMode !== 'rookie';
+  const mistakes = (progress.witnessMistakes ?? {})[character.id] ?? 0;
+  const cooperationLeft = Math.max(0, 3 - mistakes);
+  const isLawyered = (progress.witnessLawyeredIds ?? []).includes(character.id);
+  const brokenLines = progress.brokenTestimonyLineIds ?? [];
+
+  // Fallback synthetic testimony lines for Cases 02–12 characters without custom lines
+  const testimonyLines = useMemo(() => {
+    if (character.testimonyLines && character.testimonyLines.length > 0) {
+      return character.testimonyLines;
+    }
+    return [
+      {
+        id: `${character.id}-auto-alibi`,
+        text: character.initialAlibi,
+        contradictingEvidenceIds: character.evidenceReactions
+          .filter((r) => r.exposesContradiction)
+          .map((r) => r.evidenceId),
+        contradictionReaction: character.evidenceReactions.find((r) => r.exposesContradiction)
+          ?.reaction,
+        contradictionSummary: character.evidenceReactions.find((r) => r.exposesContradiction)
+          ?.contradictionSummary,
+      },
+    ];
+  }, [character]);
+
   const currentTranscript = activeLog[character.id] ?? [];
+  const day2Pressure =
+    settings.difficultyMode === 'inspector' &&
+    (progress.triggeredPressureEvents ?? []).includes('day2-superintendent');
 
   const handleAskTopic = (topicId: string) => {
     const topic = character.topics.find((t) => t.id === topicId);
@@ -97,7 +144,9 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
           kind: 'evidence',
           title: result.exposesContradiction
             ? `ยื่นหลักฐานหักล้างสำเร็จ: ${ev.code}`
-            : `แสดงหลักฐาน: ${ev.code}`,
+            : result.mistakePenalty
+              ? `พยานปฏิเสธหลักฐาน (เสียความร่วมมือ): ${ev.code}`
+              : `แสดงหลักฐาน: ${ev.code}`,
           questionOrItem: `${ev.code} — ${ev.title}`,
           response: result.reaction,
           demeanor: result.demeanorShift,
@@ -109,14 +158,66 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
     setPresentEvidenceId('');
   };
 
+  const handleCrossExamine = () => {
+    if (!selectedLineId || !crossExamEvidenceId) return;
+    const line = testimonyLines.find((l) => l.id === selectedLineId);
+    const ev = discoveredEvidence.find((e) => e.id === crossExamEvidenceId);
+    if (!line || !ev) return;
+
+    const result = crossExamineTestimonyLine(character.id, line.id, ev.id);
+    setActiveLog((prev) => ({
+      ...prev,
+      [character.id]: [
+        {
+          kind: 'cross-exam',
+          title: result.success
+            ? `คัดค้านสำเร็จ! (OBJECTION!) — ${ev.code}`
+            : `คำคัดค้านไม่ตรงประเด็น — ${ev.code}`,
+          questionOrItem: `แย้งประโยค: “${line.text}” ด้วย ${ev.code} — ${ev.title}`,
+          response: result.reaction,
+          exposesContradiction: result.success,
+          isInnocentLie: result.isInnocentLie,
+          innocentLieReason: result.innocentLieReason,
+        },
+        ...(prev[character.id] ?? []),
+      ],
+    }));
+    setCrossExamEvidenceId('');
+  };
+
+  if (isRoleBlocked) {
+    return (
+      <div className="noir-panel rounded-2xl p-8 max-w-2xl mx-auto text-center space-y-4 border border-burgundy-500/50">
+        <div className="w-14 h-14 rounded-full bg-burgundy-900/60 border border-burgundy-500/60 flex items-center justify-center mx-auto">
+          <Lock className="w-7 h-7 text-rose-300" />
+        </div>
+        <h2 className="font-serif text-2xl text-parchment-50">
+          พื้นที่เฉพาะบทบาท: สายภาคสนามและสอบปากคำ ({settings.detectiveTwoName})
+        </h2>
+        <p className="text-sm text-parchment-300 leading-relaxed">
+          ในโหมดแบ่งบทบาท 2 คน (Asymmetric Co-op) มีเพียง <strong>{settings.detectiveTwoName}</strong>{' '}
+          เท่านั้นที่สามารถเข้าห้องสอบปากคำ ซักค้านพยาน และอ่านบันทึกพฤติกรรมลับของพยานได้
+          ส่วน <strong>{settings.detectiveOneName}</strong> รับผิดชอบด้านนิติเวชและห้องถอดรหัส
+        </p>
+        <button
+          type="button"
+          onClick={() => setActiveDetectiveTurn('D2')}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-burgundy-700 hover:bg-burgundy-600 text-parchment-50 text-xs font-bold"
+        >
+          ส่งเครื่องให้ {settings.detectiveTwoName} เข้าสอบปากคำ
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 h-full">
-      {/* Left Roster of 7 Suspects & Witnesses */}
+      {/* Left Roster of Suspects & Witnesses */}
       <div className="lg:col-span-4 noir-panel rounded-xl p-4 flex flex-col max-h-[calc(100vh-11rem)]">
         <div className="mb-3">
-          <h2 className="font-serif text-xl text-parchment-50">ห้องสอบปากคำและพยาน</h2>
+          <h2 className="font-serif text-xl text-parchment-50">ห้องสอบปากคำและซักค้าน</h2>
           <p className="text-xs text-parchment-300/75">
-            เลือกผู้เกี่ยวข้อง ({interviewable.length} คน) • พบข้อขัดแย้งแล้ว{' '}
+            ผู้เกี่ยวข้อง {interviewable.length} คน • เปิดโปงข้อขัดแย้งแล้ว{' '}
             {progress.exposedContradictions.length} ประเด็น
           </p>
         </div>
@@ -125,14 +226,25 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
           {interviewable.map((ch) => {
             const isSelected = ch.id === character.id;
             const askedCount = ch.topics.filter((t) => progress.askedTopicIds.includes(t.id)).length;
-            const presentedCount = (progress.presentedEvidenceLog[ch.id] ?? []).length;
+            const newUnlockedTopics = ch.topics.filter(
+              (t) =>
+                t.requiresEvidenceId &&
+                progress.discoveredEvidenceIds.includes(t.requiresEvidenceId) &&
+                !progress.askedTopicIds.includes(t.id)
+            ).length;
+            const charLawyered = (progress.witnessLawyeredIds ?? []).includes(ch.id);
+            const charMistakes = (progress.witnessMistakes ?? {})[ch.id] ?? 0;
 
             return (
               <button
                 key={ch.id}
                 type="button"
-                onClick={() => setSelectedCharId(ch.id)}
-                className={`w-full text-left p-3 rounded-lg border transition-all flex items-center gap-3 ${
+                onClick={() => {
+                  setSelectedCharId(ch.id);
+                  setSelectedLineId('');
+                  setShowD2SecretImpression(false);
+                }}
+                className={`w-full text-left p-3 rounded-lg border transition-all flex items-center gap-3 relative ${
                   isSelected
                     ? 'bg-brass-500/15 border-brass-400'
                     : 'bg-charcoal-900/70 border-charcoal-800 hover:border-brass-500/40'
@@ -153,14 +265,26 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
                     </span>
                   </div>
                   <div className="text-xs text-parchment-300/80 truncate">{ch.occupation}</div>
-                  <div className="mt-1.5 flex items-center gap-2 text-[10px] font-mono">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
                     <span className="px-1.5 py-0.5 rounded bg-charcoal-800 text-parchment-300">
                       ถามแล้ว {askedCount}/{ch.topics.length}
                     </span>
-                    {presentedCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded bg-burgundy-900/60 text-rose-200">
-                        ยื่นหลักฐาน {presentedCount}
+                    {newUnlockedTopics > 0 && (
+                      <span className="px-1.5 py-0.5 rounded bg-brass-500 text-charcoal-950 font-bold animate-pulse">
+                        +{newUnlockedTopics} คำถามใหม่!
                       </span>
+                    )}
+                    {charLawyered ? (
+                      <span className="px-1.5 py-0.5 rounded bg-rose-900/80 text-rose-200 border border-rose-500/50">
+                        เรียกทนายแล้ว
+                      </span>
+                    ) : (
+                      stakesEnabled &&
+                      charMistakes > 0 && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-900/60 text-amber-200">
+                          ความร่วมมือ {3 - charMistakes}/3
+                        </span>
+                      )
                     )}
                   </div>
                 </div>
@@ -208,14 +332,37 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
                   {character.englishName} • {character.role} • อายุ {character.age} ปี
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => pinCharacterToBoard(character.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-charcoal-800 hover:bg-brass-500 hover:text-charcoal-950 text-xs text-brass-300 border border-brass-500/35 transition-colors"
-              >
-                <Pin className="w-3.5 h-3.5" />
-                ปักหมุดบุคคลลงกระดาน
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {stakesEnabled && (
+                  <div
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono ${
+                      isLawyered
+                        ? 'bg-rose-950/80 border-rose-500/60 text-rose-200'
+                        : 'bg-charcoal-950 border-brass-500/35 text-parchment-200'
+                    }`}
+                    title="หากยื่นหลักฐานผิดพลาด 3 ครั้ง พยานจะขอเรียกทนายความ"
+                  >
+                    <Heart
+                      className={`w-3.5 h-3.5 ${
+                        cooperationLeft >= 2
+                          ? 'text-emerald-400'
+                          : cooperationLeft === 1
+                            ? 'text-amber-400'
+                            : 'text-rose-500'
+                      }`}
+                    />
+                    ความร่วมมือ: {cooperationLeft}/3
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => pinCharacterToBoard(character.id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-charcoal-800 hover:bg-brass-500 hover:text-charcoal-950 text-xs text-brass-300 border border-brass-500/35 transition-colors"
+                >
+                  <Pin className="w-3.5 h-3.5" />
+                  ปักหมุดลงกระดาน
+                </button>
+              </div>
             </div>
             <p className="text-xs text-parchment-200 leading-relaxed">{character.biography}</p>
             <div className="p-2.5 rounded-lg bg-charcoal-950/75 border border-charcoal-800 text-xs">
@@ -225,27 +372,191 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
           </div>
         </div>
 
-        {/* Interrogation Actions: Topics + Present Evidence */}
+        {/* Day 2 Pressure Event Banner (Inspector Mode) */}
+        {day2Pressure && character.id === 'julian' && (
+          <div className="rounded-lg bg-amber-950/50 border border-amber-500/50 p-3 text-xs text-amber-200 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            <span>
+              <strong>แรงกดดันวันที่ 2:</strong> ผู้กำกับการกำลังจะออกหมายจับจูเลียน ทำให้เขาระแวงตำรวจหนักขึ้น —
+              รีบแสดงหลักฐานยืนยันที่อยู่ท่าเรือเก่าก่อนเวลาหมด!
+            </span>
+          </div>
+        )}
+
+        {/* Asymmetric 2-Player Secret Field Impression (D2 Eyes Only) */}
+        {settings.coopAsymmetricMode && activeDetectiveTurn === 'D2' && (
+          <div className="rounded-xl bg-burgundy-950/40 border border-burgundy-500/45 p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-mono text-rose-200 flex items-center gap-1.5 font-semibold">
+                <EyeOff className="w-3.5 h-3.5" />
+                บันทึกภาษากายลับเฉพาะ {settings.detectiveTwoName} (เล่าให้คู่หูฟังด้วยปากเปล่า!)
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowD2SecretImpression((v) => !v)}
+                className="px-2.5 py-1 rounded bg-burgundy-800 hover:bg-burgundy-700 text-[11px] text-parchment-50 font-semibold"
+              >
+                {showD2SecretImpression ? 'ซ่อนบันทึก' : 'เปิดอ่านเฉพาะ D2'}
+              </button>
+            </div>
+            {showD2SecretImpression && (
+              <div className="text-xs text-parchment-200 leading-relaxed pt-1 border-t border-burgundy-700/40 space-y-1">
+                <p>
+                  <strong>บุคลิกและจุดสังเกตภาคสนาม:</strong> {character.personality}
+                </p>
+                {character.personalRedHerring && (
+                  <p className="text-amber-200/90">
+                    <strong>เบาะแสความลับส่วนตัวที่สังเกตได้:</strong> {character.personalRedHerring.title} —{' '}
+                    {character.personalRedHerring.detail}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Witness Lawyered-Up Lockout Notice */}
+        {isLawyered && (
+          <div className="rounded-xl bg-rose-950/60 border border-rose-500/60 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="text-sm font-semibold text-rose-200 flex items-center gap-1.5">
+                <Scale className="w-4 h-4" /> {character.name} ขอให้ทนายความเข้าร่วม!
+              </div>
+              <p className="text-xs text-rose-200/80">
+                เนื่องจากยื่นหลักฐานไม่ตรงประเด็นครบ 3 ครั้ง พยานจึงระงับการตอบคำถามพิเศษและการซักค้านชั่วคราว
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => requestOfficialSummons(character.id)}
+              className="px-3.5 py-2 rounded-lg bg-brass-500 hover:bg-brass-400 text-charcoal-950 text-xs font-bold shrink-0"
+            >
+              ขอหมายเรียกสารวัตรเกรย์ {settings.difficultyMode === 'inspector' ? '(-2 ชม.)' : ''}
+            </button>
+          </div>
+        )}
+
+        {/* Ace Attorney Style Line-by-Line Cross-Examination */}
+        <div className="rounded-xl bg-charcoal-950/85 border border-brass-500/35 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-mono uppercase tracking-wider text-brass-300 flex items-center gap-1.5 font-semibold">
+              <Gavel className="w-4 h-4 text-rose-400" />
+              โหมดซักค้านทีละประโยค (Cross-Examination — เลือกประโยคที่โกหก + หลักฐานแย้ง)
+            </div>
+            {stakesEnabled && (
+              <span className="text-[11px] text-amber-300/90">
+                ผิด 1 ครั้ง = เสียความร่วมมือ 1 แต้ม
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            {testimonyLines.map((line, idx) => {
+              const isBroken = brokenLines.includes(line.id);
+              const isSelected = selectedLineId === line.id;
+              return (
+                <button
+                  key={line.id}
+                  type="button"
+                  disabled={isLawyered}
+                  onClick={() => setSelectedLineId(line.id)}
+                  className={`w-full text-left p-3 rounded-lg border text-xs transition-all flex items-start gap-2.5 ${
+                    isBroken
+                      ? 'bg-sage-900/30 border-emerald-500/45 text-emerald-100'
+                      : isSelected
+                        ? 'bg-burgundy-900/40 border-brass-400 ring-1 ring-brass-400/50 text-parchment-50'
+                        : 'bg-charcoal-900/80 border-charcoal-800 text-parchment-200 hover:border-brass-500/45'
+                  }`}
+                >
+                  <span className="w-5 h-5 rounded-full bg-charcoal-800 text-brass-300 font-mono text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                    {idx + 1}
+                  </span>
+                  <div className="flex-1">
+                    <div className="leading-relaxed">“{line.text}”</div>
+                    {isBroken && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-900/60 text-emerald-200 border border-emerald-500/40">
+                          <CheckCircle2 className="w-3 h-3" /> หักล้างคำให้การแล้ว
+                        </span>
+                        {line.isInnocentLie && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-amber-900/60 text-amber-200 border border-amber-500/40">
+                            <UserCheck className="w-3 h-3" /> คำโกหกของผู้บริสุทธิ์?
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2 pt-1">
+            <select
+              value={crossExamEvidenceId}
+              disabled={isLawyered || !selectedLineId}
+              onChange={(e) => setCrossExamEvidenceId(e.target.value)}
+              className="flex-1 bg-charcoal-900 border border-charcoal-700 rounded-lg px-3 py-2 text-xs text-parchment-100 focus:outline-none focus:border-brass-500 disabled:opacity-45"
+            >
+              <option value="">
+                {selectedLineId
+                  ? '-- เลือกหลักฐานที่ขัดกับประโยคที่เลือก --'
+                  : '-- คลิกเลือกประโยคคำให้การด้านบนก่อน --'}
+              </option>
+              {discoveredEvidence.map((ev) => (
+                <option key={ev.id} value={ev.id}>
+                  {ev.code} — {ev.title}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={isLawyered || !selectedLineId || !crossExamEvidenceId}
+              onClick={handleCrossExamine}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-burgundy-700 hover:bg-burgundy-600 disabled:opacity-40 text-parchment-50 text-xs font-bold transition-colors shrink-0"
+            >
+              <Gavel className="w-3.5 h-3.5" />
+              คัดค้าน! (OBJECTION)
+            </button>
+          </div>
+        </div>
+
+        {/* Interrogation Actions: Topics + Direct Evidence Presentation */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Topics */}
           <div className="space-y-2">
             <div className="text-xs font-mono uppercase tracking-wider text-brass-300 flex items-center gap-1.5">
               <MessageSquare className="w-3.5 h-3.5" /> หัวข้อคำถามสอบปากคำ
+              {settings.difficultyMode === 'inspector' && (
+                <span className="text-[10px] text-parchment-400 ml-auto">(1 ชม./หัวข้อใหม่)</span>
+              )}
             </div>
             <div className="space-y-2">
               {character.topics.map((topic) => {
-                const locked =
+                const lockedByEvidence =
                   Boolean(topic.requiresEvidenceId) &&
                   !progress.discoveredEvidenceIds.includes(topic.requiresEvidenceId!);
+                const lockedByLawyer = isLawyered && !progress.askedTopicIds.includes(topic.id);
                 const asked = progress.askedTopicIds.includes(topic.id);
 
-                if (locked) {
+                if (lockedByEvidence) {
                   return (
                     <div
                       key={topic.id}
                       className="p-3 rounded-lg bg-charcoal-950/50 border border-dashed border-charcoal-700 text-xs text-parchment-400/70"
                     >
                       🔒 หัวข้อพิเศษ (ปลดล็อกเมื่อค้นพบหลักฐาน {topic.requiresEvidenceId})
+                    </div>
+                  );
+                }
+
+                if (lockedByLawyer) {
+                  return (
+                    <div
+                      key={topic.id}
+                      className="p-3 rounded-lg bg-rose-950/30 border border-dashed border-rose-700/50 text-xs text-rose-300/80"
+                    >
+                      ⚖️ ถูกล็อกชั่วคราว — พยานขอให้ทนายความเข้าร่วม (ขอหมายเรียกสารวัตรเกรย์ด้านบน)
                     </div>
                   );
                 }
@@ -263,7 +574,7 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
                   >
                     <div>
                       <div className="font-semibold text-sm flex items-center gap-1.5">
-                        {topic.requiresEvidenceId && (
+                        {topic.requiresEvidenceId && !asked && (
                           <Sparkles className="w-3.5 h-3.5 text-brass-400" />
                         )}
                         {topic.title}
@@ -279,20 +590,25 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
             </div>
           </div>
 
-          {/* Present Evidence to Catch Lies */}
+          {/* Direct Present Evidence */}
           <div className="space-y-2">
             <div className="text-xs font-mono uppercase tracking-wider text-rose-300 flex items-center gap-1.5">
-              <FileSearch className="w-3.5 h-3.5" /> ยื่นหลักฐานแย้งคำให้การ
+              <FileSearch className="w-3.5 h-3.5" /> ยื่นหลักฐานโดยตรงต่อหน้าพยาน
             </div>
             <div className="rounded-lg bg-burgundy-900/15 border border-burgundy-700/40 p-3.5 space-y-3">
               <p className="text-xs text-parchment-300 leading-relaxed">
-                เลือกหลักฐานที่คุณสงสัยว่าขัดแย้งกับคำพูดหรือเชื่อมโยงกับ {character.name}{' '}
-                เพื่อกดดันและเปิดโปงความจริงที่ซ่อนอยู่
+                เลือกหลักฐานที่เกี่ยวข้องโดยตรงกับ {character.name} เพื่อซักถามหรือเปิดโปงความลับ
+                {stakesEnabled && (
+                  <span className="block text-amber-300/90 mt-1">
+                    ระวัง: ยื่นหลักฐานที่ไม่เกี่ยวข้องจะลดความร่วมมือของพยาน!
+                  </span>
+                )}
               </p>
               <select
                 value={presentEvidenceId}
+                disabled={isLawyered}
                 onChange={(e) => setPresentEvidenceId(e.target.value)}
-                className="w-full bg-charcoal-950 border border-charcoal-700 rounded-lg px-3 py-2 text-xs text-parchment-100 focus:outline-none focus:border-brass-500"
+                className="w-full bg-charcoal-950 border border-charcoal-700 rounded-lg px-3 py-2 text-xs text-parchment-100 focus:outline-none focus:border-brass-500 disabled:opacity-45"
               >
                 <option value="">-- เลือกหลักฐานที่จะนำมาอ้างอิง --</option>
                 {discoveredEvidence.map((ev) => (
@@ -303,7 +619,7 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
               </select>
               <button
                 type="button"
-                disabled={!presentEvidenceId}
+                disabled={!presentEvidenceId || isLawyered}
                 onClick={handlePresentEvidence}
                 className="w-full py-2 rounded-lg bg-burgundy-700 hover:bg-burgundy-600 disabled:opacity-40 text-parchment-50 text-xs font-semibold transition-colors"
               >
@@ -320,7 +636,7 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
           </div>
           {currentTranscript.length === 0 ? (
             <div className="rounded-lg bg-charcoal-950/60 border border-charcoal-800 p-6 text-center text-xs text-parchment-400">
-              เลือกหัวข้อคำถามหรือยื่นหลักฐานด้านบนเพื่อเริ่มสอบปากคำ {character.name}
+              เลือกประโยคซักค้าน หัวข้อคำถาม หรือยื่นหลักฐานด้านบนเพื่อเริ่มสอบปากคำ {character.name}
             </div>
           ) : (
             currentTranscript.map((entry, idx) => (
@@ -346,12 +662,27 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
                   )}
                 </div>
                 <div className="text-xs text-parchment-400">
-                  {entry.kind === 'evidence' ? 'ยื่นหลักฐาน: ' : 'คำถาม: '}
+                  {entry.kind === 'evidence'
+                    ? 'ยื่นหลักฐาน: '
+                    : entry.kind === 'cross-exam'
+                      ? 'ซักค้าน: '
+                      : 'คำถาม: '}
                   <span className="text-parchment-200">{entry.questionOrItem}</span>
                 </div>
                 <blockquote className="text-sm text-parchment-50 leading-relaxed pl-3 border-l-2 border-brass-500/60">
                   “{entry.response}”
                 </blockquote>
+
+                {/* Innocent Liar Reveal Callout */}
+                {entry.isInnocentLie && entry.innocentLieReason && (
+                  <div className="mt-2 p-3 rounded-lg bg-amber-950/55 border border-amber-500/50 text-xs text-amber-100 space-y-1">
+                    <div className="font-mono font-bold text-amber-300 flex items-center gap-1.5">
+                      <UserCheck className="w-3.5 h-3.5" />
+                      ข้อสังเกตนักสืบ — แยก &quot;คนโกหกที่บริสุทธิ์&quot; ออกจากฆาตกร!
+                    </div>
+                    <p className="leading-relaxed">{entry.innocentLieReason}</p>
+                  </div>
+                )}
 
                 {entry.timelineSuggestion && (
                   <div className="pt-2">
@@ -363,7 +694,7 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
                           date: s.date,
                           time: s.time,
                           title: s.title,
-                          location: 'คฤหาสน์แบล็กวูด / เมืองแอชฟอร์ด',
+                          location: caseDef.primaryLocationLabel ?? 'Ashford City',
                           characters: character.name,
                           source: `คำให้การ ${character.name}`,
                           reliability: s.reliability,

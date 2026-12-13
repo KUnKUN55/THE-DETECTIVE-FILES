@@ -14,9 +14,14 @@ import { useGameStore } from '../../stores/useGameStore';
 import { GameLogo } from '../../components/GameLogo';
 
 export const Headquarters: React.FC = () => {
-  const { activeCaseId, cases, setScreen, startOrContinueCase } = useGameStore();
+  const { activeCaseId, cases, settings, setScreen, startOrContinueCase, updateSettings } =
+    useGameStore();
   const [selectedArc, setSelectedArc] = useState<string>('ALL');
   const [previewSealed, setPreviewSealed] = useState<CampaignCaseOverview | null>(null);
+
+  const unlockedCarryoverRewards = ALL_CASES_LIST.filter(
+    (c) => cases[c.id]?.closed && c.carryoverReward
+  ).map((c) => ({ caseNumber: c.caseNumber, reward: c.carryoverReward! }));
 
   const featuredId = activeCaseId && PLAYABLE_CASES[activeCaseId] ? activeCaseId : 'case-01-locked-room';
   const featuredDef = PLAYABLE_CASES[featuredId] ?? ALL_CASES_LIST[0];
@@ -157,6 +162,74 @@ export const Headquarters: React.FC = () => {
                 <div className="text-[11px] text-parchment-400">เขตเมืองแอชฟอร์ด</div>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Difficulty Quick Selector + Cross-Case Carryover Rewards */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-7 noir-panel rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-mono text-brass-400">โหมดความยากปัจจุบัน</div>
+              <div className="text-xs text-parchment-300 mt-0.5">
+                {settings.difficultyMode === 'rookie'
+                  ? 'Rookie: มีบทสรุปและ Open Leads ช่วยนำทาง'
+                  : settings.difficultyMode === 'detective'
+                    ? 'Detective: ข้อมูลดิบล้วน + พยานเรียกทนายเมื่อผิด 3 ครั้ง'
+                    : 'Inspector: ข้อมูลดิบ + นาฬิกาสืบสวน 24 ชม. & เหตุการณ์กดดัน'}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(['rookie', 'detective', 'inspector'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => updateSettings({ difficultyMode: m })}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-mono uppercase border transition-colors ${
+                    settings.difficultyMode === m
+                      ? 'bg-brass-500 text-charcoal-950 border-brass-300 font-bold'
+                      : 'bg-charcoal-900 text-parchment-300 border-charcoal-700 hover:border-brass-500/45'
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({ coopAsymmetricMode: !settings.coopAsymmetricMode })
+                }
+                className={`px-3 py-1.5 rounded-lg text-xs border transition-colors ${
+                  settings.coopAsymmetricMode
+                    ? 'bg-burgundy-700 text-parchment-50 border-brass-400 font-semibold'
+                    : 'bg-charcoal-900 text-parchment-300 border-charcoal-700'
+                }`}
+              >
+                {settings.coopAsymmetricMode ? '2P แบ่งบทบาท: เปิด' : '2P แบ่งบทบาท: ปิด'}
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 noir-panel rounded-xl p-4">
+            <div className="text-xs font-mono text-emerald-300 mb-1">
+              เบาะแสและสายข่าวส่งต่อข้ามคดี (Campaign Carryover Intel)
+            </div>
+            {unlockedCarryoverRewards.length > 0 ? (
+              <div className="space-y-1.5">
+                {unlockedCarryoverRewards.map((item) => (
+                  <div
+                    key={item.reward.id}
+                    className="text-xs bg-sage-900/35 border border-emerald-500/40 rounded-lg p-2 text-parchment-100"
+                  >
+                    <span className="font-mono text-emerald-300 mr-1.5">[{item.caseNumber}]</span>
+                    <strong>{item.reward.title}:</strong> {item.reward.detail}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-parchment-400">
+                ปิดสำนวน CASE 01 เพื่อปลดล็อกสายข่าวและแฟ้มบัญชีลับที่ส่งต่อช่วยสืบคดีถัดไปในแคมเปญ!
+              </p>
+            )}
           </div>
         </section>
 

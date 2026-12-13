@@ -3,9 +3,12 @@ import { CASE01_CHARACTERS } from './characters';
 import { CASE01_EVIDENCE } from './evidence';
 import {
   CASE01_DEBRIEF,
+  CASE01_DEDUCTIONS,
   CASE01_HINTS,
+  CASE01_OBRA_DINN_SLOTS,
   CASE01_PUZZLES,
   CASE01_RESOLUTION_QUESTIONS,
+  CASE01_SCENE_RECONSTRUCTION,
 } from './puzzlesAndResolution';
 
 export const CASE_01_LOCKED_ROOM: CaseDefinition = {
@@ -27,35 +30,24 @@ export const CASE_01_LOCKED_ROOM: CaseDefinition = {
     {
       date: '10 พ.ย. 1994',
       time: '19:30',
-      title: 'มื้อค่ำตระกูลแบล็กวูด — เอ็ดเวิร์ดทะเลาะกับจูเลียน',
+      title: 'มื้อค่ำตระกูลแบล็กวูด — เอ็ดเวิร์ดมีปากเสียงกับจูเลียน',
       location: 'ห้องอาหาร คฤหาสน์แบล็กวูด',
       characters: 'เอ็ดเวิร์ด, เอเลนอร์, จูเลียน, ดร.เครน, คลาร่า',
-      source: 'EV-01-25 / คำให้การเบื้องต้น',
+      source: 'EV-01-25 (รายงานตำรวจ)',
       reliability: 'verified',
-      notes: 'เอ็ดเวิร์ดโกรธเรื่องบัญชีบริษัทและขู่ตัดสิทธิ์จูเลียน',
+      notes: 'อาหารมื้อค่ำหลักประกอบด้วยเนื้อแกะย่างและมันฝรั่ง',
       ownerTag: 'BOTH',
     },
     {
       date: '10 พ.ย. 1994',
       time: '20:04',
-      title: 'จูเลียนขับรถออกจากคฤหาสน์',
+      title: 'รถยนต์ของจูเลียนขับออกจากประตูรั้วคฤหาสน์',
       location: 'ประตูรั้วคฤหาสน์แบล็กวูด',
       characters: 'จูเลียน แบล็กวูด',
       source: 'EV-01-17 (CCTV ประตูรั้ว)',
       reliability: 'verified',
-      notes: 'บันทึกภาพจากกล้องประตูรั้วชัดเจน',
-      ownerTag: 'D1',
-    },
-    {
-      date: '10 พ.ย. 1994',
-      time: '22:45',
-      title: 'เข็มนาฬิกาตั้งโต๊ะหยุดเดิน (ต้องตรวจสอบ!)',
-      location: 'ห้องทำงานชั้น 2',
-      characters: 'ไม่ทราบผู้เกี่ยวข้อง',
-      source: 'EV-01-03 (นาฬิกาแตก)',
-      reliability: 'contradicted',
-      notes: 'ขัดแย้งกับอุณหภูมิศพ 34.1°C ตอน 00:30 น. และมีรอยแหนบขีดบนเข็มนาที',
-      ownerTag: 'D2',
+      notes: 'บันทึกภาพอัตโนมัติจากกล้องประตูรั้วหน้าคฤหาสน์',
+      ownerTag: 'BOTH',
     },
     {
       date: '10 พ.ย. 1994',
@@ -70,9 +62,18 @@ export const CASE_01_LOCKED_ROOM: CaseDefinition = {
     },
   ],
   starterNote: {
-    title: 'ข้อสงสัยแรก: ความขัดแย้งระหว่างนาฬิกา 22:45 น. กับรายงานชันสูตร',
+    title: 'บันทึกเปิดแฟ้มคดี 01 (โหมดผู้ช่วยเบื้องต้น)',
     content:
-      'รายงานชันสูตร (EV-01-21) ระบุอุณหภูมิศพตอน 00:30 น. อยู่ที่ 34.1°C ซึ่งหมายความว่าเอ็ดเวิร์ดน่าจะเสียชีวิตช่วง 21:30–22:00 น. ไม่ใช่ 22:45 น. ต้องไปลงพื้นที่หาหลักฐานยืนยันเวลาเสียชีวิตที่แท้จริง!',
+      'ตรวจสอบข้อมูลดิบจากรายงานชันสูตร (EV-01-21) ร่วมกับคู่มือนิติเวชของสารวัตรเกรย์ สอบปากคำผู้เกี่ยวข้องทั้ง 7 คน และลงพื้นที่ตรวจค้นบนแผนที่เมืองแอชฟอร์ด',
+  },
+  deductions: CASE01_DEDUCTIONS,
+  obraDinnSlots: CASE01_OBRA_DINN_SLOTS,
+  sceneReconstruction: CASE01_SCENE_RECONSTRUCTION,
+  carryoverReward: {
+    id: 'carryover-case01-clara-ledger',
+    title: 'สายข่าวคลาร่า แวนซ์ & รหัสแฟ้ม HARGRAVES-CH',
+    detail:
+      'หลักฐานจากตู้เซฟของเอ็ดเวิร์ดและคำให้การของคลาร่า แวนซ์ เปิดเผยรายชื่อบัญชีลับ "HARGRAVES-CH" ที่เชื่อมโยงตรงไปยังศาลาว่าการเมืองและคดีที่ 02 (The Missing Letter) เป็นต้นไป!',
   },
   coverImage: '/images/crime-scene-study.jpg',
   victimName: 'เอ็ดเวิร์ด แบล็กวูด (อายุ 64 ปี)',

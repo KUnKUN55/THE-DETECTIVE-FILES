@@ -112,3 +112,21 @@ html[data-reduced-motion='true'] *::after {
 ::-webkit-scrollbar-thumb:hover {
   background: #8a6830;
 }
+
+/* Printable Tabletop Dossier Mode */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #181512 !important;
+  }
+  header,
+  nav,
+  .print\:hidden {
+    display: none !important;
+  }
+  .printable-dossier {
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+}

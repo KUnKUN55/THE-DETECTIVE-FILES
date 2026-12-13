@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
+  BrainCircuit,
+  CheckCircle2,
   Eye,
   GitBranch,
   LayoutGrid,
@@ -76,6 +78,7 @@ export const EvidenceBoard: React.FC<Props> = ({ caseDef, progress }) => {
     removeBoardCard,
     addBoardConnection,
     removeBoardConnection,
+    combineEvidenceDeduction,
     pinEvidenceToBoard,
     pinCharacterToBoard,
     autoLayoutBoard,
@@ -89,6 +92,10 @@ export const EvidenceBoard: React.FC<Props> = ({ caseDef, progress }) => {
   const [connType, setConnType] = useState<BoardConnectionType>('contradicts');
   const [connLabel, setConnLabel] = useState('');
   const [showPinDrawer, setShowPinDrawer] = useState(false);
+  const [showDeductionDrawer, setShowDeductionDrawer] = useState(false);
+  const [deductA, setDeductA] = useState('');
+  const [deductB, setDeductB] = useState('');
+  const [deductFeedback, setDeductFeedback] = useState<string | null>(null);
   const [showNoteModal, setShowNoteModal] = useState(false);
   const [noteTitle, setNoteTitle] = useState('');
   const [noteBody, setNoteBody] = useState('');
@@ -215,6 +222,21 @@ export const EvidenceBoard: React.FC<Props> = ({ caseDef, progress }) => {
             {connectMode ? 'โหมดโยงเส้นด้าย (กำลังเปิด)' : 'โยงเส้นด้ายเชื่อมโยง'}
           </button>
 
+          {caseDef.deductions && caseDef.deductions.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowDeductionDrawer((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                showDeductionDrawer
+                  ? 'bg-emerald-700 text-parchment-50 border-emerald-400'
+                  : 'bg-charcoal-800 text-emerald-200 border-emerald-600/50 hover:border-emerald-400'
+              }`}
+            >
+              <BrainCircuit className="w-3.5 h-3.5" />
+              พื้นที่อนุมาน ({(progress.unlockedDeductionIds ?? []).length}/{caseDef.deductions.length})
+            </button>
+          )}
+
           {connectMode && (
             <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-lg bg-charcoal-900 border border-burgundy-600/50">
               <select
@@ -290,6 +312,98 @@ export const EvidenceBoard: React.FC<Props> = ({ caseDef, progress }) => {
           </div>
         </div>
       </div>
+
+      {/* Deduction Space Synthesizer Drawer (Sherlock Holmes Mind Palace style) */}
+      {showDeductionDrawer && caseDef.deductions && caseDef.deductions.length > 0 && (
+        <div className="px-4 py-3.5 bg-charcoal-950/95 border-b border-emerald-500/35 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-emerald-300 flex items-center gap-1.5">
+                <BrainCircuit className="w-4 h-4" />
+                ระบบอนุมานข้อเท็จจริง (Deduction Space — รวมหลักฐาน 2 ชิ้น หรือโยงเส้นด้ายบนกระดาน!)
+              </h3>
+              <p className="text-[11px] text-parchment-300/80">
+                ข้อสรุปที่อนุมานสำเร็จจะถูกนำไปใช้เป็นตัวเลือกเติมคำในหน้า &quot;สรุปปิดคดี (Obra Dinn)&quot; ได้
+              </p>
+            </div>
+            <span className="font-mono text-xs px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40">
+              อนุมานแล้ว {(progress.unlockedDeductionIds ?? []).length} / {caseDef.deductions.length}
+            </span>
+          </div>
+
+          <div className="flex flex-col md:flex-row gap-2">
+            <select
+              value={deductA}
+              onChange={(e) => setDeductA(e.target.value)}
+              className="flex-1 bg-charcoal-900 border border-charcoal-700 rounded-lg px-3 py-1.5 text-xs text-parchment-100"
+            >
+              <option value="">-- เลือกหลักฐานชิ้นที่ 1 --</option>
+              {discoveredEvidence.map((ev) => (
+                <option key={ev.id} value={ev.id}>
+                  {ev.code} — {ev.title}
+                </option>
+              ))}
+            </select>
+            <span className="self-center text-brass-400 font-mono text-xs font-bold">+</span>
+            <select
+              value={deductB}
+              onChange={(e) => setDeductB(e.target.value)}
+              className="flex-1 bg-charcoal-900 border border-charcoal-700 rounded-lg px-3 py-1.5 text-xs text-parchment-100"
+            >
+              <option value="">-- เลือกหลักฐานชิ้นที่ 2 --</option>
+              {discoveredEvidence
+                .filter((e) => e.id !== deductA)
+                .map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    {ev.code} — {ev.title}
+                  </option>
+                ))}
+            </select>
+            <button
+              type="button"
+              disabled={!deductA || !deductB}
+              onClick={() => {
+                const res = combineEvidenceDeduction(deductA, deductB);
+                if (res.matched) {
+                  setDeductFeedback(`✓ อนุมานสำเร็จ: ${res.deductionTitle}`);
+                  setDeductA('');
+                  setDeductB('');
+                } else {
+                  setDeductFeedback(
+                    'หลักฐานสองชิ้นนี้ยังไม่เกิดข้อสรุปใหม่โดยตรง ลองเทียบคู่ที่มีกลไก เวลา หรือ Alibi เชื่อมกัน'
+                  );
+                }
+              }}
+              className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-charcoal-950 font-bold text-xs shrink-0"
+            >
+              สังเคราะห์ข้อสรุป
+            </button>
+          </div>
+
+          {deductFeedback && (
+            <div className="text-xs text-amber-300 font-mono">{deductFeedback}</div>
+          )}
+
+          {(progress.unlockedDeductionIds ?? []).length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 max-h-36 overflow-y-auto pr-1">
+              {caseDef.deductions
+                .filter((d) => (progress.unlockedDeductionIds ?? []).includes(d.id))
+                .map((d) => (
+                  <div
+                    key={d.id}
+                    className="p-2.5 rounded-lg bg-sage-900/35 border border-emerald-500/40 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-emerald-200 flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      {d.title}
+                    </div>
+                    <p className="text-[11px] text-parchment-200/90 leading-snug">{d.conclusion}</p>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Main Board Area + Optional Pin Drawer */}
       <div className="flex-1 flex overflow-hidden relative">
@@ -565,6 +679,98 @@ export const EvidenceBoard: React.FC<Props> = ({ caseDef, progress }) => {
           </div>
         </div>
       </div>
+
+      {/* Deduction Space Synthesizer Drawer (Sherlock Holmes Mind Palace style) */}
+      {showDeductionDrawer && caseDef.deductions && caseDef.deductions.length > 0 && (
+        <div className="px-4 py-3.5 bg-charcoal-950/95 border-b border-emerald-500/35 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-emerald-300 flex items-center gap-1.5">
+                <BrainCircuit className="w-4 h-4" />
+                ระบบอนุมานข้อเท็จจริง (Deduction Space — รวมหลักฐาน 2 ชิ้น หรือโยงเส้นด้ายบนกระดาน!)
+              </h3>
+              <p className="text-[11px] text-parchment-300/80">
+                ข้อสรุปที่อนุมานสำเร็จจะถูกนำไปใช้เป็นตัวเลือกเติมคำในหน้า &quot;สรุปปิดคดี (Obra Dinn)&quot; ได้
+              </p>
+            </div>
+            <span className="font-mono text-xs px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40">
+              อนุมานแล้ว {(progress.unlockedDeductionIds ?? []).length} / {caseDef.deductions.length}
+            </span>
+          </div>
+
+          <div className="flex flex-col md:flex-row gap-2">
+            <select
+              value={deductA}
+              onChange={(e) => setDeductA(e.target.value)}
+              className="flex-1 bg-charcoal-900 border border-charcoal-700 rounded-lg px-3 py-1.5 text-xs text-parchment-100"
+            >
+              <option value="">-- เลือกหลักฐานชิ้นที่ 1 --</option>
+              {discoveredEvidence.map((ev) => (
+                <option key={ev.id} value={ev.id}>
+                  {ev.code} — {ev.title}
+                </option>
+              ))}
+            </select>
+            <span className="self-center text-brass-400 font-mono text-xs font-bold">+</span>
+            <select
+              value={deductB}
+              onChange={(e) => setDeductB(e.target.value)}
+              className="flex-1 bg-charcoal-900 border border-charcoal-700 rounded-lg px-3 py-1.5 text-xs text-parchment-100"
+            >
+              <option value="">-- เลือกหลักฐานชิ้นที่ 2 --</option>
+              {discoveredEvidence
+                .filter((e) => e.id !== deductA)
+                .map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    {ev.code} — {ev.title}
+                  </option>
+                ))}
+            </select>
+            <button
+              type="button"
+              disabled={!deductA || !deductB}
+              onClick={() => {
+                const res = combineEvidenceDeduction(deductA, deductB);
+                if (res.matched) {
+                  setDeductFeedback(`✓ อนุมานสำเร็จ: ${res.deductionTitle}`);
+                  setDeductA('');
+                  setDeductB('');
+                } else {
+                  setDeductFeedback(
+                    'หลักฐานสองชิ้นนี้ยังไม่เกิดข้อสรุปใหม่โดยตรง ลองเทียบคู่ที่มีกลไก เวลา หรือ Alibi เชื่อมกัน'
+                  );
+                }
+              }}
+              className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-charcoal-950 font-bold text-xs shrink-0"
+            >
+              สังเคราะห์ข้อสรุป
+            </button>
+          </div>
+
+          {deductFeedback && (
+            <div className="text-xs text-amber-300 font-mono">{deductFeedback}</div>
+          )}
+
+          {(progress.unlockedDeductionIds ?? []).length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 max-h-36 overflow-y-auto pr-1">
+              {caseDef.deductions
+                .filter((d) => (progress.unlockedDeductionIds ?? []).includes(d.id))
+                .map((d) => (
+                  <div
+                    key={d.id}
+                    className="p-2.5 rounded-lg bg-sage-900/35 border border-emerald-500/40 text-xs space-y-1"
+                  >
+                    <div className="font-semibold text-emerald-200 flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      {d.title}
+                    </div>
+                    <p className="text-[11px] text-parchment-200/90 leading-snug">{d.conclusion}</p>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Add Sticky Note Modal */}
       {showNoteModal && (

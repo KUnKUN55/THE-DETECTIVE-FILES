@@ -72,6 +72,11 @@ export function evaluateCaseResolution(
       const val = typeof rawAns === 'string' ? rawAns : '';
       correct = Boolean(q.correctIds && q.correctIds.includes(val));
       earnedPoints = correct ? q.points : 0;
+    } else if (q.kind === 'time-input') {
+      const normalized = normalizeAnswer(typeof rawAns === 'string' ? rawAns : '');
+      const targets = (q.correctIds ?? []).map(normalizeAnswer);
+      correct = Boolean(normalized && targets.includes(normalized));
+      earnedPoints = correct ? q.points : 0;
     } else if (q.kind === 'multi-evidence') {
       const selected = Array.isArray(rawAns) ? rawAns : [];
       const expected = q.correctIds ?? [];
@@ -147,6 +152,72 @@ export function evaluateCaseResolution(
       total: totalEvidence,
       missedIds,
     },
+  };
+}
+
+/**
+ * Checks whether the Case Resolution panel should be unlocked:
+ * Requires solving ALL case puzzles OR discovering >= 70% of evidence (or case already closed).
+ */
+export function getResolutionUnlockStatus(caseDef: CaseDefinition, progress: CaseProgressState) {
+  const totalPuzzles = caseDef.puzzles.length;
+  const puzzlesSolved = progress.solvedPuzzleIds.length;
+  const totalEvidence = caseDef.evidence.length;
+  const evidenceFound = progress.discoveredEvidenceIds.length;
+  const requiredEvidence = Math.ceil(totalEvidence * 0.7);
+  const evidencePct = totalEvidence > 0 ? Math.round((evidenceFound / totalEvidence) * 100) : 100;
+  const unlocked =
+    progress.closed ||
+    (totalPuzzles > 0 && puzzlesSolved >= totalPuzzles) ||
+    evidenceFound >= requiredEvidence;
+
+  return {
+    unlocked,
+    puzzlesSolved,
+    totalPuzzles,
+    evidenceFound,
+    totalEvidence,
+    requiredEvidence,
+    evidencePct,
+  };
+}
+
+/**
+ * Return of the Obra Dinn batch-of-3 verification:
+ * Confirms slots ONLY when at least 3 currently unconfirmed slots are simultaneously correct
+ * (or all remaining unconfirmed slots if fewer than 3 remain).
+ */
+export function verifyObraDinnBatch(
+  caseDef: CaseDefinition,
+  draft: Record<string, string>,
+  alreadyConfirmed: string[]
+): { newlyConfirmedIds: string[]; remainingNeeded: number } {
+  const slots = caseDef.obraDinnSlots ?? [];
+  const confirmedSet = new Set(alreadyConfirmed);
+  const unconfirmedSlots = slots.filter((s) => !confirmedSet.has(s.id));
+
+  const correctUnconfirmed: string[] = [];
+  for (const slot of unconfirmedSlots) {
+    const raw = (draft[slot.id] ?? '').trim();
+    if (!raw) continue;
+    const normRaw = slot.kind === 'time' ? normalizeAnswer(raw) : raw;
+    const ok = slot.correctValues.some((cv) =>
+      slot.kind === 'time' ? normalizeAnswer(cv) === normRaw : cv === normRaw
+    );
+    if (ok) correctUnconfirmed.push(slot.id);
+  }
+
+  const batchTarget = Math.min(3, unconfirmedSlots.length);
+  if (batchTarget > 0 && correctUnconfirmed.length >= batchTarget) {
+    return {
+      newlyConfirmedIds: correctUnconfirmed.slice(0, batchTarget),
+      remainingNeeded: Math.max(0, unconfirmedSlots.length - batchTarget),
+    };
+  }
+
+  return {
+    newlyConfirmedIds: [],
+    remainingNeeded: batchTarget,
   };
 }
 

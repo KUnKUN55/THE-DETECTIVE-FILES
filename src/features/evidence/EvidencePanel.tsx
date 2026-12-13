@@ -1,10 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import {
+  BookMarked,
   Columns2,
+  EyeOff,
   FileText,
   Fingerprint,
+  Lock,
   Microscope,
   Pin,
+  Printer,
   Radio,
   Search,
   Sparkles,
@@ -16,6 +20,8 @@ import {
 import { CaseDefinition, CaseProgressState, EvidenceCategory, EvidenceItem } from '../../types/game';
 import { useGameStore } from '../../stores/useGameStore';
 import { ArchivalDocumentRenderer } from '../../components/ArchivalDocumentRenderer';
+import { ForensicManualModal } from '../../components/ForensicManualModal';
+import { PrintableDossierModal } from '../../components/PrintableDossierModal';
 
 interface Props {
   caseDef: CaseDefinition;
@@ -56,6 +62,9 @@ const CATEGORY_META: Record<
 
 export const EvidencePanel: React.FC<Props> = ({ caseDef, progress }) => {
   const {
+    activeDetectiveTurn,
+    settings,
+    setActiveDetectiveTurn,
     selectedEvidenceId,
     compareEvidenceId,
     openEvidenceViewer,
@@ -67,6 +76,9 @@ export const EvidencePanel: React.FC<Props> = ({ caseDef, progress }) => {
   const [category, setCategory] = useState<EvidenceCategory | 'all'>('all');
   const [query, setQuery] = useState('');
   const [zoom, setZoom] = useState(1);
+  const [showManual, setShowManual] = useState(false);
+  const [showPrint, setShowPrint] = useState(false);
+  const [showD1SecretLab, setShowD1SecretLab] = useState(false);
 
   const discoveredList = useMemo(() => {
     const set = new Set(progress.discoveredEvidenceIds);
@@ -269,6 +281,26 @@ export const EvidencePanel: React.FC<Props> = ({ caseDef, progress }) => {
 
                 <button
                   type="button"
+                  onClick={() => setShowManual(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-charcoal-850 hover:bg-charcoal-800 text-brass-300 text-xs font-semibold border border-brass-500/40 transition-colors"
+                  title="เปิดคู่มือนิติเวชของสารวัตรเกรย์ (สูตร Algor Mortis)"
+                >
+                  <BookMarked className="w-3.5 h-3.5" />
+                  คู่มือนิติเวช
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowPrint(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-charcoal-850 hover:bg-charcoal-800 text-parchment-200 text-xs font-semibold border border-charcoal-700 transition-colors"
+                  title="พิมพ์ชุดเอกสารคดีเป็นกระดาษหรือ PDF"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  พิมพ์แฟ้ม (PDF)
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => pinEvidenceToBoard(selectedEvidence.id)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brass-500 hover:bg-brass-400 text-charcoal-950 text-xs font-semibold transition-colors"
                 >
@@ -289,49 +321,115 @@ export const EvidencePanel: React.FC<Props> = ({ caseDef, progress }) => {
               </div>
             </div>
 
-            {/* Document Rendering (Single or Side-by-Side Comparison) */}
-            <div className={compareEvidence ? 'grid grid-cols-1 xl:grid-cols-2 gap-4 mb-5' : 'mb-5'}>
-              <div>
+            {/* Asymmetric Co-op Forensic Lock for D2 on forensic items */}
+            {settings.coopAsymmetricMode &&
+            activeDetectiveTurn === 'D2' &&
+            selectedEvidence.category === 'forensic' ? (
+              <div className="rounded-xl bg-charcoal-950/90 border border-brass-500/40 p-6 text-center space-y-3 mb-5">
+                <Lock className="w-7 h-7 text-brass-400 mx-auto" />
+                <div className="font-serif text-xl text-parchment-50">
+                  เอกสารนิติเวชเฉพาะบทบาท {settings.detectiveOneName} (Forensic Specialist)
+                </div>
+                <p className="text-xs text-parchment-300 max-w-md mx-auto">
+                  ในโหมดแบ่งบทบาท 2 คน เอกสารผลชันสูตรและผลแล็บเปิดอ่านแบบละเอียดได้เฉพาะ{' '}
+                  <strong>{settings.detectiveOneName}</strong> — ให้คู่หูอ่านค่าตัวเลขให้คุณฟังและจดลงสมุดบันทึก!
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveDetectiveTurn('D1')}
+                  className="px-4 py-2 rounded-lg bg-brass-500 hover:bg-brass-400 text-charcoal-950 text-xs font-bold"
+                >
+                  ส่งเครื่องให้ {settings.detectiveOneName} ตรวจผลแล็บ
+                </button>
+              </div>
+            ) : (
+              <div className={compareEvidence ? 'grid grid-cols-1 xl:grid-cols-2 gap-4 mb-5' : 'mb-5'}>
+                <div>
+                  {compareEvidence && (
+                    <div className="text-xs font-mono text-brass-300 mb-2">
+                      เอกสารซ้าย: {selectedEvidence.code} — {selectedEvidence.title}
+                    </div>
+                  )}
+                  <ArchivalDocumentRenderer evidence={selectedEvidence} zoom={compareEvidence ? 1 : zoom} />
+                </div>
                 {compareEvidence && (
-                  <div className="text-xs font-mono text-brass-300 mb-2">
-                    เอกสารซ้าย: {selectedEvidence.code} — {selectedEvidence.title}
+                  <div>
+                    <div className="text-xs font-mono text-emerald-300 mb-2">
+                      เอกสารขวา (เทียบเคียง): {compareEvidence.code} — {compareEvidence.title}
+                    </div>
+                    <ArchivalDocumentRenderer evidence={compareEvidence} zoom={1} />
                   </div>
                 )}
-                <ArchivalDocumentRenderer evidence={selectedEvidence} zoom={compareEvidence ? 1 : zoom} />
               </div>
-              {compareEvidence && (
-                <div>
-                  <div className="text-xs font-mono text-emerald-300 mb-2">
-                    เอกสารขวา (เทียบเคียง): {compareEvidence.code} — {compareEvidence.title}
+            )}
+
+            {/* D1 Eyes-Only Secret Lab Brief in Asymmetric Co-op Mode */}
+            {settings.coopAsymmetricMode &&
+              activeDetectiveTurn === 'D1' &&
+              selectedEvidence.confirmedFacts.length > 0 && (
+                <div className="rounded-xl bg-brass-500/10 border border-brass-500/40 p-3.5 mb-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-mono text-brass-300 font-semibold flex items-center gap-1.5">
+                      <EyeOff className="w-3.5 h-3.5" />
+                      บันทึกห้องแล็บลับเฉพาะ {settings.detectiveOneName} (อ่านแล้วเล่าให้คู่หูฟัง!)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowD1SecretLab((v) => !v)}
+                      className="px-2.5 py-1 rounded bg-brass-500 text-charcoal-950 text-[11px] font-bold"
+                    >
+                      {showD1SecretLab ? 'ซ่อนบันทึก' : 'เปิดอ่านเฉพาะ D1'}
+                    </button>
                   </div>
-                  <ArchivalDocumentRenderer evidence={compareEvidence} zoom={1} />
+                  {showD1SecretLab && (
+                    <ul className="list-disc pl-4 space-y-1 text-xs text-parchment-200 pt-1 border-t border-brass-500/25">
+                      {selectedEvidence.confirmedFacts.map((f, i) => (
+                        <li key={i}>{f}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
-            </div>
 
-            {/* Analyst Breakdown: Confirmed vs Uncertain */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-brass-500/20">
-              <div className="rounded-lg bg-sage-800/20 border border-sage-600/35 p-4">
-                <h4 className="text-xs font-mono uppercase tracking-wider text-emerald-300 mb-2">
-                  ข้อเท็จจริงที่ยืนยันได้ (Verified Observations)
-                </h4>
-                <ul className="space-y-1.5 text-sm text-parchment-200 list-disc pl-4">
-                  {selectedEvidence.confirmedFacts.map((fact, i) => (
-                    <li key={i}>{fact}</li>
-                  ))}
-                </ul>
+            {/* Analyst Breakdown: Respects Difficulty Mode (Rookie shows guided leads; Detective/Inspector show raw observations only) */}
+            {settings.difficultyMode === 'rookie' ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-brass-500/20">
+                <div className="rounded-lg bg-sage-800/20 border border-sage-600/35 p-4">
+                  <h4 className="text-xs font-mono uppercase tracking-wider text-emerald-300 mb-2">
+                    ข้อเท็จจริงที่ยืนยันได้ (Verified Observations)
+                  </h4>
+                  <ul className="space-y-1.5 text-sm text-parchment-200 list-disc pl-4">
+                    {selectedEvidence.confirmedFacts.map((fact, i) => (
+                      <li key={i}>{fact}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="rounded-lg bg-burgundy-900/20 border border-burgundy-700/40 p-4">
+                  <h4 className="text-xs font-mono uppercase tracking-wider text-amber-300 mb-2">
+                    ประเด็นที่ต้องสืบค้นต่อ (Open Leads — โหมด Rookie)
+                  </h4>
+                  <ul className="space-y-1.5 text-sm text-parchment-200 list-disc pl-4">
+                    {selectedEvidence.uncertainLeads.map((lead, i) => (
+                      <li key={i}>{lead}</li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-              <div className="rounded-lg bg-burgundy-900/20 border border-burgundy-700/40 p-4">
-                <h4 className="text-xs font-mono uppercase tracking-wider text-amber-300 mb-2">
-                  ประเด็นที่ต้องสืบค้นต่อ (Open Leads)
-                </h4>
-                <ul className="space-y-1.5 text-sm text-parchment-200 list-disc pl-4">
-                  {selectedEvidence.uncertainLeads.map((lead, i) => (
-                    <li key={i}>{lead}</li>
-                  ))}
-                </ul>
+            ) : (
+              <div className="pt-3 border-t border-brass-500/20 flex flex-wrap items-center justify-between gap-3 text-xs text-parchment-400">
+                <span>
+                  โหมด <strong className="text-brass-300 uppercase">{settings.difficultyMode}</strong>:
+                  แสดงเฉพาะข้อมูลดิบจากเอกสาร (ไม่เฉลยข้อสรุปและไม่ตั้งคำถาม Open Leads แทนผู้เล่น)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('puzzles')}
+                  className="text-brass-300 hover:underline font-mono"
+                >
+                  ต้องการคำใบ้? เปิดระบบคำใบ้ 3 ระดับ →
+                </button>
               </div>
-            </div>
+            )}
           </>
         ) : (
           <div className="flex-1 flex items-center justify-center text-parchment-400">
@@ -339,6 +437,14 @@ export const EvidencePanel: React.FC<Props> = ({ caseDef, progress }) => {
           </div>
         )}
       </div>
+
+      <ForensicManualModal open={showManual} onClose={() => setShowManual(false)} />
+      <PrintableDossierModal
+        open={showPrint}
+        onClose={() => setShowPrint(false)}
+        caseDef={caseDef}
+        progress={progress}
+      />
     </div>
   );
 };

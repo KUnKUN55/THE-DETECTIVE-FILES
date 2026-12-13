@@ -4,6 +4,7 @@ import {
   Compass,
   Eye,
   History,
+  Lock,
   MapPin,
   Search,
   Sparkles,
@@ -21,9 +22,18 @@ interface Props {
 }
 
 export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
-  const { visitLocation, inspectLocationPoint, openEvidenceViewer, setActiveTab } = useGameStore();
+  const {
+    activeDetectiveTurn,
+    settings,
+    setActiveDetectiveTurn,
+    visitLocation,
+    inspectLocationPoint,
+    openEvidenceViewer,
+    setActiveTab,
+  } = useGameStore();
   const [showAll25, setShowAll25] = useState(false);
   const [selectedLocId, setSelectedLocId] = useState<string>(caseDef.primaryLocationId);
+  const isFieldBlocked = settings.coopAsymmetricMode && activeDetectiveTurn !== 'D2';
 
   useEffect(() => {
     setSelectedLocId(caseDef.primaryLocationId);
@@ -276,14 +286,26 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
                     </p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       {!done ? (
-                        <button
-                          type="button"
-                          onClick={() => inspectLocationPoint(selectedLocation.id, pt.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brass-500 hover:bg-brass-400 text-charcoal-950 text-xs font-semibold transition-colors"
-                        >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          เข้าตรวจสอบและเก็บหลักฐาน
-                        </button>
+                        isFieldBlocked ? (
+                          <button
+                            type="button"
+                            onClick={() => setActiveDetectiveTurn('D2')}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-burgundy-800 hover:bg-burgundy-700 text-parchment-50 text-xs font-semibold transition-colors"
+                          >
+                            <Lock className="w-3.5 h-3.5" />
+                            ให้ {settings.detectiveTwoName} (สายภาคสนาม) ลงพื้นที่ตรวจค้น
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => inspectLocationPoint(selectedLocation.id, pt.id)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brass-500 hover:bg-brass-400 text-charcoal-950 text-xs font-semibold transition-colors"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            เข้าตรวจสอบและเก็บหลักฐาน
+                            {settings.difficultyMode === 'inspector' ? ' (-2 ชม.)' : ''}
+                          </button>
+                        )
                       ) : (
                         pt.unlocksEvidenceIds.map((eid) => (
                           <button

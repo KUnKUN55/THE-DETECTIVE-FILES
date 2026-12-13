@@ -5,6 +5,7 @@ import {
   BoardConnection,
   BoardConnectionType,
   CaseProgressState,
+  DifficultyMode,
   GameSettings,
   NotebookEntry,
   SaveFileExport,
@@ -18,6 +19,7 @@ import { audioEngine } from '../services/audioEngine';
 import {
   evaluateCaseResolution,
   getLocationInspectionForCase,
+  verifyObraDinnBatch,
   verifyPuzzleAnswer,
 } from '../services/caseEngine';
 import {
@@ -45,9 +47,14 @@ const DEFAULT_SETTINGS: GameSettings = {
   detectiveOneName: 'นักสืบคนที่ 1',
   detectiveTwoName: 'นักสืบคนที่ 2',
   language: 'th',
+  difficultyMode: 'detective',
+  coopAsymmetricMode: false,
 };
 
-function createInitialCaseProgress(caseId: string): CaseProgressState {
+function createInitialCaseProgress(
+  caseId: string,
+  difficultyMode: DifficultyMode = 'detective'
+): CaseProgressState {
   const caseDef = PLAYABLE_CASES[caseId];
   const initialEvidence = caseDef ? caseDef.evidence.filter((e) => e.initialDiscovered) : [];
   const initialEvidenceIds = initialEvidence.map((e) => e.id);
@@ -92,7 +99,7 @@ function createInitialCaseProgress(caseId: string): CaseProgressState {
     });
   });
 
-  if (caseDef) {
+  if (caseDef && difficultyMode === 'rookie') {
     starterBoardCards.push({
       id: `card-note-starter-${caseDef.id}`,
       kind: 'note',
@@ -119,47 +126,37 @@ function createInitialCaseProgress(caseId: string): CaseProgressState {
       label: 'เบาะแสตั้งต้นของคดี',
     });
   }
-  if (starterBoardCards.length >= 4) {
-    starterConnections.push({
-      id: `conn-init-2-${caseId}`,
-      fromId: starterBoardCards[2].id,
-      toId: starterBoardCards[3].id,
-      type: 'contradicts',
-      label: 'ตรวจหาความขัดแย้ง!',
-    });
-  }
 
-  const starterTimeline: TimelineEntry[] = caseDef?.starterTimeline
-    ? caseDef.starterTimeline.map((t, idx) => ({ ...t, id: `tl-init-${caseId}-${idx}` }))
-    : [
-        {
-          id: `tl-init-${caseId}-0`,
-          date: caseDef?.incidentDate ?? 'พ.ย. 1994',
-          time: '00:00',
-          title: `เกิดเหตุการณ์หลัก — ${caseDef?.title ?? ''}`,
-          location: caseDef?.primaryLocationLabel ?? 'Ashford City',
-          characters: caseDef?.victimName ?? 'บุคคลที่เกี่ยวข้อง',
-          source: 'แฟ้มมอบหมายคดีเริ่มต้น',
-          reliability: 'unverified',
-          notes: caseDef?.briefingSummary ?? '',
-          ownerTag: 'BOTH',
-        },
-      ];
+  const rawStarterTimeline = caseDef?.starterTimeline ?? [];
+  const filteredTimeline =
+    difficultyMode === 'rookie'
+      ? rawStarterTimeline
+      : rawStarterTimeline.filter((t) => t.reliability === 'verified');
 
-  const starterNotes: NotebookEntry[] = [
-    {
-      id: `note-init-${caseId}`,
-      title: caseDef?.starterNote?.title ?? `บันทึกเปิดแฟ้ม ${caseDef?.caseNumber ?? ''}: ${caseDef?.title ?? ''}`,
-      category: 'hypothesis',
-      content:
-        caseDef?.starterNote?.content ??
-        `ภารกิจหลัก: ${caseDef?.investigationObjectives.join(' • ') ?? ''}`,
-      linkedEvidenceIds: initialEvidenceIds.slice(0, 2),
-      authorTag: 'BOTH',
-      updatedAt: now,
-      resolved: false,
-    },
-  ];
+  const starterTimeline: TimelineEntry[] =
+    filteredTimeline.length > 0
+      ? filteredTimeline.map((t, idx) => ({ ...t, id: `tl-init-${caseId}-${idx}` }))
+      : [];
+
+  const starterNotes: NotebookEntry[] =
+    difficultyMode === 'rookie'
+      ? [
+          {
+            id: `note-init-${caseId}`,
+            title:
+              caseDef?.starterNote?.title ??
+              `บันทึกเปิดแฟ้ม ${caseDef?.caseNumber ?? ''}: ${caseDef?.title ?? ''}`,
+            category: 'hypothesis',
+            content:
+              caseDef?.starterNote?.content ??
+              `ภารกิจหลัก: ${caseDef?.investigationObjectives.join(' • ') ?? ''}`,
+            linkedEvidenceIds: initialEvidenceIds.slice(0, 2),
+            authorTag: 'BOTH',
+            updatedAt: now,
+            resolved: false,
+          },
+        ]
+      : [];
 
   return {
     caseId,
@@ -181,6 +178,18 @@ function createInitialCaseProgress(caseId: string): CaseProgressState {
     resolutionDraft: {},
     detectiveStatementDraft: '',
     closed: false,
+    hoursUsed: 0,
+    triggeredPressureEvents: [],
+    witnessMistakes: {},
+    witnessLawyeredIds: [],
+    brokenTestimonyLineIds: [],
+    unlockedDeductionIds: [],
+    obraDinnDraft: {},
+    confirmedObraDinnSlotIds: [],
+    reconstructionDraft: {},
+    dualDraftD1: {},
+    dualDraftD2: {},
+    dualSubmissionStage: 'joint',
   };
 }
 
@@ -192,6 +201,7 @@ interface GameStoreState {
   selectedEvidenceId: string | null;
   compareEvidenceId: string | null;
   activeDetectiveTurn: 'D1' | 'D2';
+  pendingHandoffTo: 'D1' | 'D2' | null;
   settings: GameSettings;
   cases: Record<string, CaseProgressState>;
   manualSlots: SaveSlotSnapshot[];
@@ -202,11 +212,14 @@ interface GameStoreState {
   setScreen: (screen: AppScreen) => void;
   setActiveTab: (tab: WorkspaceTab) => void;
   setActiveDetectiveTurn: (who: 'D1' | 'D2') => void;
+  confirmDetectiveHandoff: () => void;
+  cancelDetectiveHandoff: () => void;
   openEvidenceViewer: (evidenceId: string | null) => void;
   setCompareEvidenceId: (evidenceId: string | null) => void;
 
   startOrContinueCase: (caseId: string, goToBriefing?: boolean) => void;
   resetCaseProgress: (caseId: string) => void;
+  spendInvestigationHours: (hours: number, reason: string) => void;
 
   discoverEvidence: (evidenceIds: string[], reasonTitle?: string) => string[];
   markEvidenceExamined: (evidenceId: string) => void;
@@ -226,6 +239,29 @@ interface GameStoreState {
     demeanorShift?: string;
     exposesContradiction?: boolean;
     newlyUnlockedEvidence: string[];
+    mistakePenalty?: boolean;
+    lawyeredUp?: boolean;
+  };
+  crossExamineTestimonyLine: (
+    characterId: string,
+    lineId: string,
+    evidenceId: string
+  ) => {
+    success: boolean;
+    reaction: string;
+    isInnocentLie?: boolean;
+    innocentLieReason?: string;
+    contradictionSummary?: string;
+    newlyUnlockedEvidence: string[];
+    lawyeredUp?: boolean;
+  };
+  requestOfficialSummons: (characterId: string) => void;
+
+  /** Deduction Space */
+  combineEvidenceDeduction: (evIdA: string, evIdB: string) => {
+    matched: boolean;
+    deductionTitle?: string;
+    deductionConclusion?: string;
   };
 
   solvePuzzle: (puzzleId: string, answer: string) => {
@@ -262,9 +298,21 @@ interface GameStoreState {
   updateNotebookEntry: (id: string, patch: Partial<NotebookEntry>) => void;
   removeNotebookEntry: (id: string) => void;
 
-  // Case Resolution
+  // Case Resolution (Standard + Obra Dinn + Reconstruction + Dual 2P)
   setResolutionDraftAnswer: (questionId: string, value: string | string[]) => void;
   setDetectiveStatementDraft: (text: string) => void;
+  setObraDinnDraft: (slotId: string, value: string) => void;
+  checkObraDinnBatch: () => { confirmedCount: number; message: string };
+  setReconstructionAssignment: (assignmentId: string, zoneId: string) => void;
+  setDualSubmissionStage: (
+    stage: NonNullable<CaseProgressState['dualSubmissionStage']>
+  ) => void;
+  setDualDraftAnswer: (
+    who: 'D1' | 'D2',
+    questionId: string,
+    value: string | string[]
+  ) => void;
+  mergeDualDraftsToJoint: () => void;
   submitCaseResolution: () => void;
 
   // Settings & Save management
@@ -323,6 +371,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   selectedEvidenceId: null,
   compareEvidenceId: null,
   activeDetectiveTurn: 'D1',
+  pendingHandoffTo: null,
   settings: DEFAULT_SETTINGS,
   cases: {},
   manualSlots: [],
@@ -370,7 +419,23 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   setActiveDetectiveTurn: (who) => {
     audioEngine.playSfx('click');
-    set({ activeDetectiveTurn: who });
+    const state = get();
+    if (state.settings.coopAsymmetricMode && state.activeDetectiveTurn !== who) {
+      set({ pendingHandoffTo: who });
+    } else {
+      set({ activeDetectiveTurn: who, pendingHandoffTo: null });
+    }
+  },
+
+  confirmDetectiveHandoff: () => {
+    const target = get().pendingHandoffTo;
+    if (!target) return;
+    audioEngine.playSfx('folder');
+    set({ activeDetectiveTurn: target, pendingHandoffTo: null });
+  },
+
+  cancelDetectiveHandoff: () => {
+    set({ pendingHandoffTo: null });
   },
 
   openEvidenceViewer: (evidenceId) => {
@@ -393,7 +458,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const existing = state.cases[caseId];
     const progress = existing
       ? { ...existing, lastPlayedAt: new Date().toISOString() }
-      : createInitialCaseProgress(caseId);
+      : createInitialCaseProgress(caseId, state.settings.difficultyMode);
 
     set({
       activeCaseId: caseId,
@@ -405,7 +470,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   resetCaseProgress: (caseId) => {
-    const fresh = createInitialCaseProgress(caseId);
+    const fresh = createInitialCaseProgress(caseId, get().settings.difficultyMode);
     set((s) => ({
       cases: { ...s.cases, [caseId]: fresh },
       selectedEvidenceId: null,
@@ -417,6 +482,51 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       description: 'เริ่มการสืบสวนคดีนี้ใหม่ตั้งแต่ต้น',
       tone: 'info',
     });
+  },
+
+  spendInvestigationHours: (hours, _reason) => {
+    const state = get();
+    if (state.settings.difficultyMode !== 'inspector') return;
+    const caseId = state.activeCaseId;
+    if (!caseId) return;
+    const current = state.cases[caseId];
+    if (!current || current.closed) return;
+
+    const prevHours = current.hoursUsed ?? 0;
+    const nextHours = Math.min(24, prevHours + hours);
+    const prevEvents = current.triggeredPressureEvents ?? [];
+    const nextEvents = [...prevEvents];
+
+    if (nextHours >= 8 && !nextEvents.includes('day2-superintendent')) {
+      nextEvents.push('day2-superintendent');
+      get().pushToast({
+        title: 'เหตุการณ์กดดัน (วันที่ 2): ผู้กำกับการเร่งรัดจับกุม!',
+        description:
+          'ผู้กำกับการเตรียมออกหมายจับผู้ต้องสงสัยหลัก — เวลาสืบสวนเหลือ 16 ชั่วโมง กรุณาเร่งหาหลักฐานหักล้าง!',
+        tone: 'warning',
+      });
+    }
+    if (nextHours >= 16 && !nextEvents.includes('day3-shredding')) {
+      nextEvents.push('day3-shredding');
+      get().pushToast({
+        title: 'เหตุการณ์กดดัน (วันที่ 3): คนร้ายเริ่มทำลายร่องรอย!',
+        description:
+          'สายข่าวแจ้งความเคลื่อนไหวผิดปกติในห้องเอกสาร — เหลือเวลาสืบสวนวันสุดท้าย (8 ชั่วโมง)!',
+        tone: 'contradiction',
+      });
+    }
+
+    set({
+      cases: {
+        ...state.cases,
+        [caseId]: {
+          ...current,
+          hoursUsed: nextHours,
+          triggeredPressureEvents: nextEvents,
+        },
+      },
+    });
+    schedulePersist(get, set);
   },
 
   discoverEvidence: (evidenceIds, reasonTitle) => {
@@ -520,6 +630,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           },
         },
       });
+      get().spendInvestigationHours(2, `ลงพื้นที่ ${loc.name}`);
     }
     const unlocked = get().discoverEvidence(
       point.unlocksEvidenceIds,
@@ -540,7 +651,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (!current || !char || !topic) return { newlyUnlockedEvidence: [] };
 
     audioEngine.playSfx('paper');
-    const asked = current.askedTopicIds.includes(topicId)
+    const wasAlreadyAsked = current.askedTopicIds.includes(topicId);
+    const asked = wasAlreadyAsked
       ? current.askedTopicIds
       : [...current.askedTopicIds, topicId];
 
@@ -554,6 +666,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         },
       },
     });
+
+    if (!wasAlreadyAsked) {
+      get().spendInvestigationHours(1, `สอบปากคำ ${char.name}`);
+    }
 
     const newlyUnlockedEvidence = topic.unlocksEvidenceIds
       ? get().discoverEvidence(topic.unlocksEvidenceIds, `ได้หลักฐานจากการสอบปากคำ ${char.name}`)
@@ -572,9 +688,20 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const char = caseDef?.characters.find((c) => c.id === characterId);
     if (!current || !char) return { matched: false, reaction: '', newlyUnlockedEvidence: [] };
 
+    const lawyered = current.witnessLawyeredIds ?? [];
+    if (lawyered.includes(characterId)) {
+      return {
+        matched: false,
+        reaction: `${char.name} ปฏิเสธการตอบคำถามเพิ่มเติมจนกว่าจะมีหมายเรียกอย่างเป็นทางการจากสารวัตรเกรย์`,
+        newlyUnlockedEvidence: [],
+        lawyeredUp: true,
+      };
+    }
+
     const rule = char.evidenceReactions.find((r) => r.evidenceId === evidenceId);
     const prevLog = current.presentedEvidenceLog[characterId] ?? [];
-    const nextLog = prevLog.includes(evidenceId) ? prevLog : [...prevLog, evidenceId];
+    const isRepeat = prevLog.includes(evidenceId);
+    const nextLog = isRepeat ? prevLog : [...prevLog, evidenceId];
 
     const nextContradictions =
       rule?.exposesContradiction &&
@@ -582,6 +709,23 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       !current.exposedContradictions.includes(rule.contradictionSummary)
         ? [...current.exposedContradictions, rule.contradictionSummary]
         : current.exposedContradictions;
+
+    // Witness Cooperation Penalty on wrong evidence in Detective/Inspector modes
+    const stakesEnabled = state.settings.difficultyMode !== 'rookie';
+    const prevMistakes = { ...(current.witnessMistakes ?? {}) };
+    let nextLawyered = [...lawyered];
+    let mistakePenalty = false;
+    let lawyeredUp = false;
+
+    if (!rule && stakesEnabled && !isRepeat) {
+      mistakePenalty = true;
+      const newCount = (prevMistakes[characterId] ?? 0) + 1;
+      prevMistakes[characterId] = newCount;
+      if (newCount >= 3 && !nextLawyered.includes(characterId)) {
+        nextLawyered.push(characterId);
+        lawyeredUp = true;
+      }
+    }
 
     set({
       cases: {
@@ -594,9 +738,15 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
             [characterId]: nextLog,
           },
           exposedContradictions: nextContradictions,
+          witnessMistakes: prevMistakes,
+          witnessLawyeredIds: nextLawyered,
         },
       },
     });
+
+    if (!isRepeat) {
+      get().spendInvestigationHours(1, `ยื่นหลักฐานต่อ ${char.name}`);
+    }
 
     if (rule?.exposesContradiction) {
       audioEngine.playSfx('contradiction');
@@ -604,6 +754,22 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         title: `พบข้อขัดแย้งของ ${char.name}!`,
         description: rule.contradictionSummary,
         tone: 'contradiction',
+      });
+    } else if (lawyeredUp) {
+      audioEngine.playSfx('contradiction');
+      get().pushToast({
+        title: `${char.name} ขอให้ทนายความเข้าร่วม!`,
+        description:
+          'ยื่นหลักฐานผิดพลาดครบ 3 ครั้ง พยานยุติการให้ปากคำชั่วคราว (ใช้หมายเรียกสารวัตรเกรย์เพื่อเปิดการสอบปากคำใหม่)',
+        tone: 'warning',
+      });
+    } else if (mistakePenalty) {
+      audioEngine.playSfx('click');
+      const left = Math.max(0, 3 - (prevMistakes[characterId] ?? 0));
+      get().pushToast({
+        title: `${char.name} เริ่มไม่พอใจ! (เหลือความร่วมมือ ${left}/3)`,
+        description: 'หลักฐานชิ้นนี้ไม่เกี่ยวข้องกับคำให้การ ระวังพยานจะขอเรียกทนายความ',
+        tone: 'warning',
       });
     } else {
       audioEngine.playSfx('paper');
@@ -620,6 +786,188 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       demeanorShift: rule?.demeanorShift,
       exposesContradiction: rule?.exposesContradiction,
       newlyUnlockedEvidence,
+      mistakePenalty,
+      lawyeredUp,
+    };
+  },
+
+  crossExamineTestimonyLine: (characterId, lineId, evidenceId) => {
+    const state = get();
+    const caseId = state.activeCaseId;
+    if (!caseId) return { success: false, reaction: '', newlyUnlockedEvidence: [] };
+    const current = state.cases[caseId];
+    const caseDef = PLAYABLE_CASES[caseId];
+    const char = caseDef?.characters.find((c) => c.id === characterId);
+    const line = char?.testimonyLines?.find((l) => l.id === lineId);
+    if (!current || !char || !line) {
+      return { success: false, reaction: '', newlyUnlockedEvidence: [] };
+    }
+
+    const lawyered = current.witnessLawyeredIds ?? [];
+    if (lawyered.includes(characterId)) {
+      return {
+        success: false,
+        reaction: `${char.name} ปฏิเสธการซักค้านจนกว่าทนายความหรือหมายเรียกอย่างเป็นทางการจะมาถึง`,
+        newlyUnlockedEvidence: [],
+        lawyeredUp: true,
+      };
+    }
+
+    const isMatch = Boolean(line.contradictingEvidenceIds?.includes(evidenceId));
+    if (isMatch) {
+      audioEngine.playSfx('contradiction');
+      const broken = current.brokenTestimonyLineIds ?? [];
+      const nextBroken = broken.includes(lineId) ? broken : [...broken, lineId];
+      const nextContradictions =
+        line.contradictionSummary && !current.exposedContradictions.includes(line.contradictionSummary)
+          ? [...current.exposedContradictions, line.contradictionSummary]
+          : current.exposedContradictions;
+
+      set({
+        cases: {
+          ...state.cases,
+          [caseId]: {
+            ...current,
+            brokenTestimonyLineIds: nextBroken,
+            exposedContradictions: nextContradictions,
+            lastPlayedAt: new Date().toISOString(),
+          },
+        },
+      });
+
+      get().spendInvestigationHours(1, `ซักค้านคำให้การ ${char.name}`);
+      get().pushToast({
+        title: line.isInnocentLie
+          ? `จับโกหก ${char.name} ได้! (ตรวจสอบว่าเป็นฆาตกรหรือไม่)`
+          : `คัดค้านสำเร็จ! หักล้างคำให้การของ ${char.name}`,
+        description: line.contradictionSummary,
+        tone: 'contradiction',
+      });
+
+      const newlyUnlockedEvidence = line.unlocksEvidenceIds
+        ? get().discoverEvidence(line.unlocksEvidenceIds, `เปิดโปงหลักฐานจาก ${char.name}`)
+        : [];
+      schedulePersist(get, set);
+      return {
+        success: true,
+        reaction: line.contradictionReaction ?? 'คำให้การนี้ขัดแย้งกับหลักฐานอย่างชัดเจน!',
+        isInnocentLie: line.isInnocentLie,
+        innocentLieReason: line.innocentLieReason,
+        contradictionSummary: line.contradictionSummary,
+        newlyUnlockedEvidence,
+      };
+    }
+
+    // Wrong line or wrong evidence → Witness cooperation strike!
+    const stakesEnabled = state.settings.difficultyMode !== 'rookie';
+    const prevMistakes = { ...(current.witnessMistakes ?? {}) };
+    const nextLawyered = [...lawyered];
+    let lawyeredUp = false;
+
+    if (stakesEnabled) {
+      const nextCount = (prevMistakes[characterId] ?? 0) + 1;
+      prevMistakes[characterId] = nextCount;
+      if (nextCount >= 3 && !nextLawyered.includes(characterId)) {
+        nextLawyered.push(characterId);
+        lawyeredUp = true;
+      }
+      set({
+        cases: {
+          ...state.cases,
+          [caseId]: {
+            ...current,
+            witnessMistakes: prevMistakes,
+            witnessLawyeredIds: nextLawyered,
+          },
+        },
+      });
+    }
+
+    audioEngine.playSfx('click');
+    const left = Math.max(0, 3 - (prevMistakes[characterId] ?? 0));
+    get().pushToast({
+      title: lawyeredUp
+        ? `${char.name} ขอเรียกทนายความทันที!`
+        : `คำคัดค้านไม่ตรงประเด็น (เหลือความร่วมมือ ${left}/3)`,
+      description: 'ประโยคที่เลือกหรือหลักฐานที่ยื่นยังไม่ขัดแย้งกันโดยตรง',
+      tone: 'warning',
+    });
+    schedulePersist(get, set);
+    return {
+      success: false,
+      reaction: `“${char.defaultFallbackReaction}”`,
+      newlyUnlockedEvidence: [],
+      lawyeredUp,
+    };
+  },
+
+  requestOfficialSummons: (characterId) => {
+    const state = get();
+    const caseId = state.activeCaseId;
+    if (!caseId) return;
+    const current = state.cases[caseId];
+    if (!current) return;
+
+    audioEngine.playSfx('folder');
+    const nextMistakes = { ...(current.witnessMistakes ?? {}), [characterId]: 1 };
+    const nextLawyered = (current.witnessLawyeredIds ?? []).filter((id) => id !== characterId);
+    set({
+      cases: {
+        ...state.cases,
+        [caseId]: {
+          ...current,
+          witnessMistakes: nextMistakes,
+          witnessLawyeredIds: nextLawyered,
+        },
+      },
+    });
+    get().spendInvestigationHours(2, 'ขอหมายเรียกพยานผ่านสารวัตรเกรย์');
+    get().pushToast({
+      title: 'สารวัตรเกรย์ออกหมายเรียกสอบปากคำเพิ่มเติมแล้ว',
+      description: 'พยานกลับมาให้การต่อได้อีกครั้ง (เหลือความร่วมมือ 2/3)',
+      tone: 'info',
+    });
+    schedulePersist(get, set);
+  },
+
+  combineEvidenceDeduction: (evIdA, evIdB) => {
+    const state = get();
+    const caseId = state.activeCaseId;
+    if (!caseId || evIdA === evIdB) return { matched: false };
+    const current = state.cases[caseId];
+    const caseDef = PLAYABLE_CASES[caseId];
+    if (!current || !caseDef?.deductions) return { matched: false };
+
+    const rule = caseDef.deductions.find(
+      (d) =>
+        (d.evidenceIds[0] === evIdA && d.evidenceIds[1] === evIdB) ||
+        (d.evidenceIds[0] === evIdB && d.evidenceIds[1] === evIdA)
+    );
+    if (!rule) return { matched: false };
+
+    const existing = current.unlockedDeductionIds ?? [];
+    if (!existing.includes(rule.id)) {
+      audioEngine.playSfx('unlock');
+      set({
+        cases: {
+          ...state.cases,
+          [caseId]: {
+            ...current,
+            unlockedDeductionIds: [...existing, rule.id],
+          },
+        },
+      });
+      get().pushToast({
+        title: `ปลดล็อกข้อสรุปอนุมานใหม่: ${rule.title}`,
+        description: rule.conclusion,
+        tone: 'discovery',
+      });
+      schedulePersist(get, set);
+    }
+    return {
+      matched: true,
+      deductionTitle: rule.title,
+      deductionConclusion: rule.conclusion,
     };
   },
 
@@ -886,6 +1234,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         },
       },
     });
+
+    // Auto-check Deduction Space when connecting two evidence cards on the corkboard!
+    const fromCard = current.boardCards.find((c) => c.id === fromId);
+    const toCard = current.boardCards.find((c) => c.id === toId);
+    if (fromCard?.kind === 'evidence' && toCard?.kind === 'evidence' && fromCard.refId && toCard.refId) {
+      get().combineEvidenceDeduction(fromCard.refId, toCard.refId);
+    }
+
     schedulePersist(get, set);
   },
 
@@ -1118,6 +1474,160 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         ...state.cases,
         [caseId]: { ...current, detectiveStatementDraft: text },
       },
+    });
+    schedulePersist(get, set);
+  },
+
+  setObraDinnDraft: (slotId, value) => {
+    const state = get();
+    const caseId = state.activeCaseId;
+    if (!caseId) return;
+    const current = state.cases[caseId];
+    if (!current) return;
+    if ((current.confirmedObraDinnSlotIds ?? []).includes(slotId)) return;
+
+    set({
+      cases: {
+        ...state.cases,
+        [caseId]: {
+          ...current,
+          obraDinnDraft: { ...(current.obraDinnDraft ?? {}), [slotId]: value },
+        },
+      },
+    });
+    schedulePersist(get, set);
+  },
+
+  checkObraDinnBatch: () => {
+    const state = get();
+    const caseId = state.activeCaseId;
+    if (!caseId) return { confirmedCount: 0, message: '' };
+    const current = state.cases[caseId];
+    const caseDef = PLAYABLE_CASES[caseId];
+    if (!current || !caseDef) return { confirmedCount: 0, message: '' };
+
+    const already = current.confirmedObraDinnSlotIds ?? [];
+    const { newlyConfirmedIds, remainingNeeded } = verifyObraDinnBatch(
+      caseDef,
+      current.obraDinnDraft ?? {},
+      already
+    );
+
+    if (newlyConfirmedIds.length > 0) {
+      audioEngine.playSfx('unlock');
+      const nextConfirmed = [...already, ...newlyConfirmedIds];
+      set({
+        cases: {
+          ...state.cases,
+          [caseId]: {
+            ...current,
+            confirmedObraDinnSlotIds: nextConfirmed,
+          },
+        },
+      });
+      const msg = `ยืนยันถูกต้องพร้อมกัน ${newlyConfirmedIds.length} ช่อง! ถูกล็อกเป็นข้อเท็จจริงแล้ว`;
+      get().pushToast({ title: 'Obra Dinn Deduction Verified!', description: msg, tone: 'discovery' });
+      schedulePersist(get, set);
+      return { confirmedCount: newlyConfirmedIds.length, message: msg };
+    }
+
+    audioEngine.playSfx('click');
+    const msg = `ยังไม่ครบ ${remainingNeeded} ช่องที่ถูกต้องพร้อมกัน — ระบบจะไม่เฉลยรายช่องเพื่อป้องกันการเดาสุ่ม`;
+    return { confirmedCount: 0, message: msg };
+  },
+
+  setReconstructionAssignment: (assignmentId, zoneId) => {
+    const state = get();
+    const caseId = state.activeCaseId;
+    if (!caseId) return;
+    const current = state.cases[caseId];
+    if (!current) return;
+
+    audioEngine.playSfx('pin');
+    set({
+      cases: {
+        ...state.cases,
+        [caseId]: {
+          ...current,
+          reconstructionDraft: { ...(current.reconstructionDraft ?? {}), [assignmentId]: zoneId },
+        },
+      },
+    });
+    schedulePersist(get, set);
+  },
+
+  setDualSubmissionStage: (stage) => {
+    const state = get();
+    const caseId = state.activeCaseId;
+    if (!caseId) return;
+    const current = state.cases[caseId];
+    if (!current) return;
+
+    audioEngine.playSfx('folder');
+    set({
+      cases: {
+        ...state.cases,
+        [caseId]: { ...current, dualSubmissionStage: stage },
+      },
+    });
+    schedulePersist(get, set);
+  },
+
+  setDualDraftAnswer: (who, questionId, value) => {
+    const state = get();
+    const caseId = state.activeCaseId;
+    if (!caseId) return;
+    const current = state.cases[caseId];
+    if (!current) return;
+
+    const patch =
+      who === 'D1'
+        ? { dualDraftD1: { ...(current.dualDraftD1 ?? {}), [questionId]: value } }
+        : { dualDraftD2: { ...(current.dualDraftD2 ?? {}), [questionId]: value } };
+
+    set({
+      cases: {
+        ...state.cases,
+        [caseId]: { ...current, ...patch },
+      },
+    });
+    schedulePersist(get, set);
+  },
+
+  mergeDualDraftsToJoint: () => {
+    const state = get();
+    const caseId = state.activeCaseId;
+    if (!caseId) return;
+    const current = state.cases[caseId];
+    if (!current) return;
+
+    const d1 = current.dualDraftD1 ?? {};
+    const d2 = current.dualDraftD2 ?? {};
+    const merged: Record<string, string | string[]> = { ...current.resolutionDraft };
+    for (const key of Object.keys({ ...d1, ...d2 })) {
+      if (JSON.stringify(d1[key]) === JSON.stringify(d2[key]) && d1[key] !== undefined) {
+        merged[key] = d1[key];
+      } else if (d1[key] !== undefined) {
+        merged[key] = d1[key];
+      } else if (d2[key] !== undefined) {
+        merged[key] = d2[key];
+      }
+    }
+
+    set({
+      cases: {
+        ...state.cases,
+        [caseId]: {
+          ...current,
+          resolutionDraft: merged,
+          dualSubmissionStage: 'joint',
+        },
+      },
+    });
+    get().pushToast({
+      title: 'รวมคำตอบของคู่หูลงแบบฟอร์มร่วมแล้ว',
+      description: 'ตรวจสอบข้อที่เห็นต่างกันก่อนกดยื่นรายงานปิดคดีขั้นสุดท้าย',
+      tone: 'info',
     });
     schedulePersist(get, set);
   },

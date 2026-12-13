@@ -5,8 +5,10 @@ import { ASHFORD_LOCATIONS } from '../../data/locations/ashfordCity';
 import { CAMPAIGN_CASE_LIST } from '../../data/campaigns/ashfordFiles';
 import {
   evaluateCaseResolution,
+  getResolutionUnlockStatus,
   normalizeAnswer,
   validateCaseContent,
+  verifyObraDinnBatch,
   verifyPuzzleAnswer,
 } from '../caseEngine';
 import { validateSaveFile } from '../storageService';
@@ -26,7 +28,7 @@ function decodeCaesarShift3(cipher: string): string {
 }
 
 describe('THE DETECTIVE FILES — Full 12-Case Campaign Automated QA', () => {
-  it('ships all 12 playable main cases, 25 canonical Ashford City locations, and 250+ evidence items', () => {
+  it('ships all 12 playable main cases, 25 canonical Ashford City locations, 250+ evidence items, and 100% real .jpg portraits', () => {
     expect(ALL_CASES_LIST.length).toBe(12);
     expect(CAMPAIGN_CASE_LIST.length).toBe(12);
     expect(ASHFORD_LOCATIONS.length).toBeGreaterThanOrEqual(25);
@@ -37,16 +39,74 @@ describe('THE DETECTIVE FILES — Full 12-Case Campaign Automated QA', () => {
     const totalEvidence = ALL_CASES_LIST.reduce((sum, c) => sum + c.evidence.length, 0);
     expect(totalEvidence).toBeGreaterThanOrEqual(250);
 
-    // Every campaign entry must map to a playable CaseDefinition
     for (const overview of CAMPAIGN_CASE_LIST) {
       expect(overview.status).toBe('playable');
       expect(PLAYABLE_CASES[overview.id]).toBeDefined();
     }
 
-    // Sequential campaign navigation works from Case 01 through Case 12
+    // Every character across all 12 cases uses a real photographic .jpg portrait (zero SVG placeholders)
+    for (const c of ALL_CASES_LIST) {
+      for (const ch of c.characters) {
+        expect(ch.portrait).toMatch(/^\/images\/portrait-.*\.jpg$/);
+      }
+    }
+
     expect(getNextCaseId('case-01-locked-room')).toBe('case-02-missing-letter');
     expect(getNextCaseId('case-11-connection')).toBe('case-12-final-truth');
     expect(getNextCaseId('case-12-final-truth')).toBeNull();
+  });
+
+  it('enforces Case Resolution lock gate and Obra Dinn batch-of-3 verification', () => {
+    const partialProgress: CaseProgressState = {
+      caseId: CASE_01_LOCKED_ROOM.id,
+      startedAt: new Date().toISOString(),
+      lastPlayedAt: new Date().toISOString(),
+      discoveredEvidenceIds: CASE_01_LOCKED_ROOM.evidence.slice(0, 9).map((e) => e.id),
+      examinedEvidenceIds: [],
+      visitedLocationIds: [],
+      completedInspectionPointIds: [],
+      askedTopicIds: [],
+      presentedEvidenceLog: {},
+      exposedContradictions: [],
+      solvedPuzzleIds: [],
+      revealedHintIds: [],
+      boardCards: [],
+      boardConnections: [],
+      timelineEntries: [],
+      notebookEntries: [],
+      resolutionDraft: {},
+      detectiveStatementDraft: '',
+      closed: false,
+    };
+
+    expect(getResolutionUnlockStatus(CASE_01_LOCKED_ROOM, partialProgress).unlocked).toBe(false);
+
+    const unlockedByEvidence = {
+      ...partialProgress,
+      discoveredEvidenceIds: CASE_01_LOCKED_ROOM.evidence.slice(0, 20).map((e) => e.id),
+    };
+    expect(getResolutionUnlockStatus(CASE_01_LOCKED_ROOM, unlockedByEvidence).unlocked).toBe(true);
+
+    const unlockedByPuzzles = {
+      ...partialProgress,
+      solvedPuzzleIds: CASE_01_LOCKED_ROOM.puzzles.map((p) => p.id),
+    };
+    expect(getResolutionUnlockStatus(CASE_01_LOCKED_ROOM, unlockedByPuzzles).unlocked).toBe(true);
+
+    // Obra Dinn batch-of-3 rejects 2 correct slots and confirms 3 simultaneous correct slots
+    const twoRight = verifyObraDinnBatch(
+      CASE_01_LOCKED_ROOM,
+      { 'od-culprit': 'crane', 'od-time': '21:45', 'od-poison': 'EV-01-01' },
+      []
+    );
+    expect(twoRight.newlyConfirmedIds).toEqual([]);
+
+    const threeRight = verifyObraDinnBatch(
+      CASE_01_LOCKED_ROOM,
+      { 'od-culprit': 'crane', 'od-time': '21:45', 'od-poison': 'EV-01-22' },
+      []
+    );
+    expect(threeRight.newlyConfirmedIds).toHaveLength(3);
   });
 
   describe.each(ALL_CASES_LIST)('$caseNumber — $englishTitle ($id)', (caseDef) => {
@@ -116,7 +176,11 @@ describe('THE DETECTIVE FILES — Full 12-Case Campaign Automated QA', () => {
 
       const answers: Record<string, string | string[]> = {};
       for (const q of caseDef.resolutionQuestions) {
-        if (q.kind === 'single-character' || q.kind === 'single-choice') {
+        if (
+          q.kind === 'single-character' ||
+          q.kind === 'single-choice' ||
+          q.kind === 'time-input'
+        ) {
           answers[q.id] = q.correctIds?.[0] ?? '';
         } else if (q.kind === 'multi-evidence' || q.kind === 'ordered-events') {
           answers[q.id] = q.correctIds ?? [];

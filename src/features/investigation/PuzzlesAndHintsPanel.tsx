@@ -21,11 +21,45 @@ interface Props {
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 export const PuzzlesAndHintsPanel: React.FC<Props> = ({ caseDef, progress }) => {
-  const { solvePuzzle, revealHint, openEvidenceViewer, setActiveTab } = useGameStore();
+  const {
+    activeDetectiveTurn,
+    settings,
+    setActiveDetectiveTurn,
+    solvePuzzle,
+    revealHint,
+    openEvidenceViewer,
+    setActiveTab,
+  } = useGameStore();
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [caesarShifts, setCaesarShifts] = useState<Record<string, number>>({});
   const [showHintDrawer, setShowHintDrawer] = useState(false);
+
+  const isRoleBlocked = settings.coopAsymmetricMode && activeDetectiveTurn !== 'D1';
+
+  if (isRoleBlocked) {
+    return (
+      <div className="noir-panel rounded-2xl p-8 max-w-2xl mx-auto text-center space-y-4 border border-brass-500/45">
+        <div className="w-14 h-14 rounded-full bg-brass-500/15 border border-brass-500/50 flex items-center justify-center mx-auto">
+          <Lock className="w-7 h-7 text-brass-300" />
+        </div>
+        <h2 className="font-serif text-2xl text-parchment-50">
+          พื้นที่เฉพาะบทบาท: สายนิติเวชและห้องถอดรหัส ({settings.detectiveOneName})
+        </h2>
+        <p className="text-sm text-parchment-300 leading-relaxed">
+          ในโหมดแบ่งบทบาท 2 คน มีเพียง <strong>{settings.detectiveOneName}</strong> เท่านั้นที่ใช้งานห้องแล็บถอดรหัส
+          ตู้เซฟ และคู่มือนิติเวชได้ ให้คู่หูสื่อสารเบาะแสจากภาคสนามให้ฟังเพื่อช่วยกันไขรหัส!
+        </p>
+        <button
+          type="button"
+          onClick={() => setActiveDetectiveTurn('D1')}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brass-500 hover:bg-brass-400 text-charcoal-950 text-xs font-bold"
+        >
+          ส่งเครื่องให้ {settings.detectiveOneName} เข้าห้องถอดรหัส
+        </button>
+      </div>
+    );
+  }
 
   const decodeCaesar = (cipher: string, shift: number) =>
     cipher
@@ -189,7 +223,14 @@ export const PuzzlesAndHintsPanel: React.FC<Props> = ({ caseDef, progress }) => 
                   )}
                 </div>
 
-                <p className="text-sm text-parchment-200 leading-relaxed">{puzzle.description}</p>
+                {isLocked ? (
+                  <p className="text-sm text-parchment-400/85 italic leading-relaxed">
+                    🔒 รายละเอียดโจทย์และรหัสลับจะปรากฏก็ต่อเมื่อคุณค้นพบหลักฐานที่เกี่ยวข้องครบถ้วนแล้วเท่านั้น
+                    (ป้องกันการเฉลยโจทย์ล่วงหน้า)
+                  </p>
+                ) : (
+                  <p className="text-sm text-parchment-200 leading-relaxed">{puzzle.description}</p>
+                )}
 
                 {/* Required Evidence Chips */}
                 <div className="flex flex-wrap gap-1.5">
@@ -222,7 +263,7 @@ export const PuzzlesAndHintsPanel: React.FC<Props> = ({ caseDef, progress }) => 
                   <div className="rounded-lg bg-charcoal-950/90 border border-brass-500/30 p-3.5 space-y-2.5">
                     {(() => {
                       const rawCipher = puzzle.cipherText ?? 'YHVSHUD';
-                      const shiftVal = caesarShifts[puzzle.id] ?? 3;
+                      const shiftVal = caesarShifts[puzzle.id] ?? 0;
                       return (
                         <>
                           <div className="flex items-center justify-between text-xs">

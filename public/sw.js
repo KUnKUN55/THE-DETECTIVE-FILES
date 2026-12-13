@@ -1,4 +1,4 @@
-const CACHE_NAME = 'detective-files-v3';
+const CACHE_NAME = 'detective-files-v4';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -17,8 +17,20 @@ const PRECACHE_URLS = [
   '/images/portrait-crane.jpg',
   '/images/portrait-henry.jpg',
   '/images/portrait-clara.jpg',
-  '/images/portrait-lucy.svg',
+  '/images/portrait-lucy.jpg',
   '/images/portrait-mercer.jpg',
+  '/images/portrait-inspector-gray.jpg',
+  '/images/portrait-hargraves.jpg',
+  '/images/portrait-evelyn-ross.jpg',
+  '/images/portrait-man-formal-dark.jpg',
+  '/images/portrait-man-bearded-warm.jpg',
+  '/images/portrait-man-glasses-scholar.jpg',
+  '/images/portrait-man-conductor.jpg',
+  '/images/portrait-man-prisoner.jpg',
+  '/images/portrait-woman-secretary.jpg',
+  '/images/portrait-woman-aristocrat.jpg',
+  '/images/portrait-woman-archivist.jpg',
+  '/images/portrait-woman-witness.jpg',
   '/images/railway-station-noir.jpg',
   '/images/royal-theatre-noir.jpg',
   '/images/archives-museum-noir.jpg',
@@ -26,7 +38,9 @@ const PRECACHE_URLS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS).catch(() => undefined))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(url)))
+    )
   );
   self.skipWaiting();
 });
@@ -44,6 +58,8 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  // Never intercept service worker script itself or Vite dev/HMR requests
+  if (url.pathname === '/sw.js' || url.pathname.startsWith('/@')) return;
 
   const isHtmlNav =
     event.request.mode === 'navigate' ||
@@ -51,35 +67,47 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('.html');
 
   if (isHtmlNav) {
-    // Network-first for HTML so new Vercel deployments never serve stale hashed JS references
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          if (response && response.status === 200) {
+          if (response && response.ok) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
           }
           return response;
         })
-        .catch(() => caches.match(event.request).then((c) => c || caches.match('/index.html')))
+        .catch(async () => {
+          const cached = (await caches.match(event.request)) || (await caches.match('/index.html'));
+          return cached || new Response('Offline', { status: 503, statusText: 'Offline' });
+        })
     );
     return;
   }
 
-  // Cache-first with background refresh for static assets & images
+  // Cache-first with safe background refresh (never resolves to undefined)
   event.respondWith(
     caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
+      if (cached) {
+        fetch(event.request)
+          .then((response) => {
+            if (response && response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            }
+          })
+          .catch(() => undefined);
+        return cached;
+      }
+
+      return fetch(event.request)
         .then((response) => {
-          if (response && response.status === 200) {
+          if (response && response.ok) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
           }
           return response;
         })
-        .catch(() => cached);
-
-      return cached || networkFetch;
+        .catch(() => new Response('', { status: 504, statusText: 'Network Unavailable' }));
     })
   );
 });
