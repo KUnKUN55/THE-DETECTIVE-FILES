@@ -368,7 +368,7 @@ export const CASE_02_MISSING_LETTER: CaseDefinition = {
       age: 29,
       role: 'ผู้ต้องสงสัยหลักของตำรวจ (Prime Suspect)',
       occupation: 'นักข่าวสืบสวน หนังสือพิมพ์ Ashford Chronicle',
-      portrait: PORTRAITS.womanJournalist,
+      portrait: PORTRAITS.womanWitness,
       relationshipToVictim: 'นักข่าวที่ติดตามเปิดโปงคดีไฟไหม้โกดัง 7 และผู้รับสำเนาฉบับ B ทางแฟกซ์',
       biography:
         'นักข่าวสายสืบสวนไฟแรงของ Ashford Chronicle ผู้มุ่งมั่นขุดคุ้ยเครือข่ายทุจริตในศาลาว่าการ เธอกลายเป็นแพะรับบาปอันดับหนึ่งเพราะบัตรนักข่าวสำรองของเธอตกอยู่หน้าห้อง 304 ในเช้าวันจันทร์',
@@ -511,7 +511,7 @@ export const CASE_02_MISSING_LETTER: CaseDefinition = {
       age: 51,
       role: 'ผู้ต้องสงสัย (Suspect)',
       occupation: 'สมาชิกสภาเทศบาลฝ่ายงบประมาณ (City Councilor)',
-      portrait: PORTRAITS.manAristocrat,
+      portrait: PORTRAITS.manFormalDark,
       relationshipToVictim: 'พันธมิตรทางการเมืองของฮาร์เกรฟส์และหนึ่งในรายชื่อจดหมายเอ็ดเวิร์ด',
       biography:
         'นักการเมืองผู้เชี่ยวชาญการโยกย้ายงบประมาณเทศบาล เป็นผู้ร่วมรับผลประโยชน์จากเครือข่าย Ashford Syndicate คู่กับ ส.ส. ฮาร์เกรฟส์ แต่กำลังหวาดระแวงว่าคนภายในศาลาว่าการกำลังหักหลังพวกตน',

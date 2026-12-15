@@ -321,25 +321,23 @@ export const EvidencePanel: React.FC<Props> = ({ caseDef, progress }) => {
               </div>
             </div>
 
-            {/* Asymmetric Co-op Forensic Lock for D2 on forensic items */}
-            {settings.coopAsymmetricMode &&
-            activeDetectiveTurn === 'D2' &&
-            selectedEvidence.category === 'forensic' ? (
+            {/* Asymmetric Co-op Gate: Field Investigator (D1) owns Evidence Inspection */}
+            {settings.investigationMode === 'asymmetric' && activeDetectiveTurn !== 'D1' ? (
               <div className="rounded-xl bg-charcoal-950/90 border border-brass-500/40 p-6 text-center space-y-3 mb-5">
                 <Lock className="w-7 h-7 text-brass-400 mx-auto" />
                 <div className="font-serif text-xl text-parchment-50">
-                  เอกสารนิติเวชเฉพาะบทบาท {settings.detectiveOneName} (Forensic Specialist)
+                  แฟ้มหลักฐานภาคสนามเฉพาะบทบาท {settings.detectiveOneName} (Field Investigator)
                 </div>
                 <p className="text-xs text-parchment-300 max-w-md mx-auto">
-                  ในโหมดแบ่งบทบาท 2 คน เอกสารผลชันสูตรและผลแล็บเปิดอ่านแบบละเอียดได้เฉพาะ{' '}
-                  <strong>{settings.detectiveOneName}</strong> — ให้คู่หูอ่านค่าตัวเลขให้คุณฟังและจดลงสมุดบันทึก!
+                  ในโหมดแบ่งบทบาท <strong>{settings.detectiveOneName}</strong> เป็นผู้ตรวจหลักฐานภาคสนามและเล่าข้อมูลให้{' '}
+                  <strong>{settings.detectiveTwoName}</strong> ไปค้นเทียบในหอจดหมายเหตุ!
                 </p>
                 <button
                   type="button"
                   onClick={() => setActiveDetectiveTurn('D1')}
                   className="px-4 py-2 rounded-lg bg-brass-500 hover:bg-brass-400 text-charcoal-950 text-xs font-bold"
                 >
-                  ส่งเครื่องให้ {settings.detectiveOneName} ตรวจผลแล็บ
+                  ส่งเครื่องให้ {settings.detectiveOneName} ตรวจหลักฐาน
                 </button>
               </div>
             ) : (
@@ -363,15 +361,15 @@ export const EvidencePanel: React.FC<Props> = ({ caseDef, progress }) => {
               </div>
             )}
 
-            {/* D1 Eyes-Only Secret Lab Brief in Asymmetric Co-op Mode */}
-            {settings.coopAsymmetricMode &&
+            {/* D1 Eyes-Only Field Summary in Asymmetric Co-op Mode */}
+            {settings.investigationMode === 'asymmetric' &&
               activeDetectiveTurn === 'D1' &&
               selectedEvidence.confirmedFacts.length > 0 && (
                 <div className="rounded-xl bg-brass-500/10 border border-brass-500/40 p-3.5 mb-4 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-mono text-brass-300 font-semibold flex items-center gap-1.5">
                       <EyeOff className="w-3.5 h-3.5" />
-                      บันทึกห้องแล็บลับเฉพาะ {settings.detectiveOneName} (อ่านแล้วเล่าให้คู่หูฟัง!)
+                      บันทึกภาคสนามเฉพาะ {settings.detectiveOneName} (อ่านแล้วแจ้งรายละเอียดให้ฝ่ายหอจดหมายเหตุ!)
                     </span>
                     <button
                       type="button"

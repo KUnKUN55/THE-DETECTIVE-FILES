@@ -204,7 +204,7 @@ export const CASE_11_CONNECTION: CaseDefinition = {
       age: 57,
       role: 'ผู้ต้องสงสัย (Suspect)',
       occupation: 'รองผู้บัญชาการกองบัญชาการตำรวจแอชฟอร์ด (Deputy Chief of Police)',
-      portrait: PORTRAITS.manAristocrat,
+      portrait: PORTRAITS.manBeardedWarm,
       relationshipToVictim: 'ผู้บังคับบัญชาระดับสูงผู้สั่งเร่งจับจูเลียนใน Case 01 และผู้คุมสิทธิ์บัตร APD-M02',
       biography:
         'นายตำรวจอาวุโสผู้ไต่เต้าขึ้นสู่ตำแหน่งรองผู้บัญชาการอย่างรวดเร็วหลังคดีไฟไหม้โกดัง 7 ปี 1979 เขาคือผู้ที่เคยกดดันสารวัตรเกรย์ให้รีบจับกุมจูเลียน แบล็กวูด ใน Case 01 เพื่อไม่ให้คดีสาวไปถึง Vespera Trust และรับสินบนจากซินดิเคตมานาน 15 ปีภายใต้รหัสลับ "SENTINEL"',
@@ -942,6 +942,7 @@ export const CASE_11_CONNECTION: CaseDefinition = {
         fields: [
           { label: 'เวลาปิดระบบ (Shutdown Timestamp)', value: '02:29 น. (19 ธันวาคม 1994)', highlight: true },
           { label: 'ระยะเวลาบันทึกต่อเนื่อง (Active Duration)', value: '15 นาทีเต็ม (00:15:00)', highlight: true },
+          { label: 'หัวรหัสเทเล็กซ์ปลายทาง (ป้าย "OP: SENTINEL")', value: 'XORUHBJE (Vigenère — ระบุผู้สั่งการปลายทาง)', suspicious: true },
           { label: 'ข้อความเสียงที่แทรกเข้ามาตอน 02:28 น.', value: '"แฟ้มคลังพยานเคลียร์เรียบร้อยแล้ว กำลังแวะไปเก็บม้วนเทปที่โรงงาน — SENTINEL"', suspicious: true },
         ],
         footerNote: 'การคำนวณเวลา: นำเวลาปิดระบบ (02:29 น.) ลบระยะเวลาทำงาน (15 นาที) เพื่อตรวจสอบว่าตรงกับเวลาที่บัตร APD-M02 รูดเข้าห้องวัตถุพยานหรือไม่!',

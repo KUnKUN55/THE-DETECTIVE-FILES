@@ -145,5 +145,40 @@
 | **CASE 12** | ความจริงบทสุดท้ายแห่งแอชฟอร์ด | `ashford-museum` | ลอร์ด อลิสแตร์ แอชเวิร์ธ (`ashworth`) | 24 | `ARCHITECT` (`DUFKLWHFW`), `21:38`, `3`, `189801` | ปิดฉากแคมเปญ THE ASHFORD FILES สมบูรณ์ |
 
 - **Total Playable Main Cases**: **12 / 12**
-- **Total Unique Evidence Items**: **268** (100% reachability verified by automated Vitest suite)
+- **Total Unique Evidence Items**: **280** (268 core field/interrogation/puzzle items + 12 Archive Cross-Reference unlocked items — 100% reachability verified by automated Vitest suite)
+- **Total Verified Puzzles**: **50** (38 core field/cipher/safe/forensic puzzles + 12 Archive Cross-Reference puzzles)
 - **Total Interactive Spatial Blueprints**: **5** (`EV-01-10` Blackwood Mansion, `EV-03-03` Northern Express Train, `EV-07-03` Vanderbilt Private Bank, `EV-09-03` Royal Theatre & Midtown Underground Tunnel, `EV-12-03` Ashford Museum & 1898 Founders Vault)
+
+---
+
+## ASHFORD ARCHIVE — CROSS-REFERENCE PUZZLES & ACCESS CODES (QA MASTER TABLE)
+
+> คำตอบทั้งหมดถูกคำนวณและตรวจสอบซ้ำโดยอัตโนมัติจากแหล่งข้อมูลเดียว (`src/data/archive/records.ts` → `solvers.ts` → `archiveConsistency.test.ts`)
+
+| Case | Puzzle ID | Type | Reference Docs | Verified Answer (+ Aliases) | Unlocked Evidence | Dossier Code (`PDF AES-256`) |
+|---|---|---|---|---|---|---|
+| **CASE 01** | `xref-01-suture` | `reference-table` | `ALM-13`, `DOS-01` | **`8833`** (`CAT 8833`, `NO 8833`) | `EV-01-29` | `DOS-01`: `ASH-01-KQ7M` |
+| **CASE 02** | `xref-02-fax` | `phone-lookup` | `ALM-04`, `DOS-02` | **`042-6177`** (`0426177`) | `EV-02-22` | `DOS-02`: `ASH-02-TR4P` |
+| **CASE 03** | `xref-03-crossing` | `railway-schedule` | `ALM-08`, `DOS-03` | **`2237`** (`ขบวน 2237`, `SERVICE 2237`) | `EV-03-23` | `DOS-03`: `ASH-03-HL9W` |
+| **CASE 04** | `xref-04-licence` | `identity-verification` | `ALM-16`, `DOS-04` | **`HL-80-0217`** (`HL800217`) | `EV-04-22` | `DOS-04`: `ASH-04-VX2D` |
+| **CASE 05** | `xref-05-vessel` | `historical-cross-reference` | `DOS-05`, `ALM-06` | **`HP-7731`** (`HP7731`) | `EV-05-23` | `DOS-05`: `ASH-05-BN6S` |
+| **CASE 06** | `xref-06-witness` | `timeline-reconstruction` | `DOS-06`, `ALM-09` | **`503`** (`ห้อง 503`, `ROOM 503`) | `EV-06-22` | `DOS-06`: `ASH-06-FC3J` |
+| **CASE 07** | `xref-07-door` | `building-plan` | `ALM-07`, `DOS-07` | **`D4-07`** (`D407`) | `EV-07-23` | `DOS-07`: `ASH-07-ZU8E` |
+| **CASE 08** | `xref-08-shelfmark` | `archive-catalog-search` | `ALM-13`, `DOS-08` | **`BFA-1-07`** (`BFA107`) | `EV-08-23` | `DOS-08`: `ASH-08-GM5R` |
+| **CASE 09** | `xref-09-exit` | `geographic-matching` | `ALM-08`, `DOS-09` | **`F7`** (`GRID F7`, `F-7`) | `EV-09-23` | `DOS-09`: `ASH-09-PW1K` |
+| **CASE 10** | `xref-10-forgery` | `document-comparison` | `DOS-10` | **`F-3`** (`F3`, `SUBSTITUTED LEAF`) | `EV-10-22` | `DOS-10`: `ASH-10-YD7H` |
+| **CASE 11** | `xref-11-sentinel` | `cipher` (Vigenère `WARDEN`) | `DOS-11`, `ALM-11` | **`BOARDONE`** (`BOARD ONE`, `BOARD-01`, `BOARD01`) | `EV-11-23` | `DOS-11`: `ASH-11-QS4N` |
+| **CASE 12** | `xref-12-override` | `multi-document-deduction` | `DOS-12` | **`0179`** (`01-79`) | `EV-12-25` | `DOS-12`: `ASH-12-LE9T` |
+
+### Sealed Bonus Documents (Optional — Never Required by Any Puzzle)
+
+| Doc ID | Title | Unlock Condition | Access Code / PDF Password |
+|---|---|---|---|
+| `SEAL-01` | บันทึกแนบลับของห้องชันสูตร 1979 | ปิดคดีที่ 01 | `SEAL-01-WX3F` |
+| `SEAL-03` | รายงานสอบสวนภายในการรถไฟสายเหนือ | ค้นพบ `EV-03-19` | `SEAL-03-RD8B` |
+| `SEAL-05` | รายงานการประชุมคณะกรรมการท่าเรือ พ.ย. 1979 | ไขปริศนา `xref-05-vessel` | `SEAL-05-HM2Y` |
+| `SEAL-08` | จดหมายส่วนตัวของบาทหลวง 1932 | พบ `EV-08-13` และไข `puzzle-08-safe` | `SEAL-08-NV6Q` |
+| `SEAL-11` | แฟ้มดักฟังสายลับ SENTINEL | กรอกรหัสผ่านลับ | `SENTINEL` |
+| `SEAL-12` | ปัจฉิมบท: หอจดหมายเหตุแอชฟอร์ดหลังปี 1994 | ปิดคดีที่ 12 | `SEAL-12-OK5U` |
+
+รายละเอียดครบทั้ง 10 ข้อของทุกปริศนาไขว้ดูได้ที่ [`docs/CROSS_REFERENCE_PUZZLES.md`](docs/CROSS_REFERENCE_PUZZLES.md)

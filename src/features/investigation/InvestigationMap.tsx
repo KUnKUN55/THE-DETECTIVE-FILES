@@ -33,7 +33,7 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
   } = useGameStore();
   const [showAll25, setShowAll25] = useState(false);
   const [selectedLocId, setSelectedLocId] = useState<string>(caseDef.primaryLocationId);
-  const isFieldBlocked = settings.coopAsymmetricMode && activeDetectiveTurn !== 'D2';
+  const isFieldBlocked = settings.investigationMode === 'asymmetric' && activeDetectiveTurn !== 'D1';
 
   useEffect(() => {
     setSelectedLocId(caseDef.primaryLocationId);
@@ -289,11 +289,11 @@ export const InvestigationMap: React.FC<Props> = ({ caseDef, progress }) => {
                         isFieldBlocked ? (
                           <button
                             type="button"
-                            onClick={() => setActiveDetectiveTurn('D2')}
+                            onClick={() => setActiveDetectiveTurn('D1')}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-burgundy-800 hover:bg-burgundy-700 text-parchment-50 text-xs font-semibold transition-colors"
                           >
                             <Lock className="w-3.5 h-3.5" />
-                            ให้ {settings.detectiveTwoName} (สายภาคสนาม) ลงพื้นที่ตรวจค้น
+                            ให้ {settings.detectiveOneName} (สายภาคสนาม) ลงพื้นที่ตรวจค้น
                           </button>
                         ) : (
                           <button

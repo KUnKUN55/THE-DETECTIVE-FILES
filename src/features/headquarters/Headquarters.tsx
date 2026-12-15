@@ -9,7 +9,8 @@ import {
   Shield,
 } from 'lucide-react';
 import { ASHFORD_CAMPAIGN, CAMPAIGN_CASE_LIST, CampaignCaseOverview } from '../../data/campaigns/ashfordFiles';
-import { ALL_CASES_LIST, PLAYABLE_CASES } from '../../data/cases';
+import { ALL_CASES_LIST, CAMPAIGN_ORDER, PLAYABLE_CASES } from '../../data/cases';
+import { getCaseLockStatus } from '../../services/caseEngine';
 import { useGameStore } from '../../stores/useGameStore';
 import { GameLogo } from '../../components/GameLogo';
 
@@ -18,6 +19,10 @@ export const Headquarters: React.FC = () => {
     useGameStore();
   const [selectedArc, setSelectedArc] = useState<string>('ALL');
   const [previewSealed, setPreviewSealed] = useState<CampaignCaseOverview | null>(null);
+  const lockOf = (caseId: string) =>
+    getCaseLockStatus(caseId, CAMPAIGN_ORDER, cases, settings.campaignFreePlay);
+  const previewLock = previewSealed ? lockOf(previewSealed.id) : null;
+  const previewRequired = previewLock?.requiredCaseId ? PLAYABLE_CASES[previewLock.requiredCaseId] : undefined;
 
   const unlockedCarryoverRewards = ALL_CASES_LIST.filter(
     (c) => cases[c.id]?.closed && c.carryoverReward
@@ -193,19 +198,26 @@ export const Headquarters: React.FC = () => {
                   {m}
                 </button>
               ))}
-              <button
-                type="button"
-                onClick={() =>
-                  updateSettings({ coopAsymmetricMode: !settings.coopAsymmetricMode })
-                }
-                className={`px-3 py-1.5 rounded-lg text-xs border transition-colors ${
-                  settings.coopAsymmetricMode
-                    ? 'bg-burgundy-700 text-parchment-50 border-brass-400 font-semibold'
-                    : 'bg-charcoal-900 text-parchment-300 border-charcoal-700'
-                }`}
-              >
-                {settings.coopAsymmetricMode ? '2P แบ่งบทบาท: เปิด' : '2P แบ่งบทบาท: ปิด'}
-              </button>
+              {(
+                [
+                  { id: 'full-coop', label: 'Full Co-op' },
+                  { id: 'asymmetric', label: 'Asymmetric 2P' },
+                  { id: 'physical', label: 'Physical / 2nd Device' },
+                ] as const
+              ).map((inv) => (
+                <button
+                  key={inv.id}
+                  type="button"
+                  onClick={() => updateSettings({ investigationMode: inv.id })}
+                  className={`px-3 py-1.5 rounded-lg text-xs border transition-colors ${
+                    settings.investigationMode === inv.id
+                      ? 'bg-burgundy-700 text-parchment-50 border-brass-400 font-semibold'
+                      : 'bg-charcoal-900 text-parchment-300 border-charcoal-700 hover:border-brass-500/45'
+                  }`}
+                >
+                  {inv.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -274,8 +286,8 @@ export const Headquarters: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredCases.map((c) => {
               const liveDef = PLAYABLE_CASES[c.id];
-              const isPlayable = Boolean(liveDef);
               const prog = cases[c.id];
+              const isPlayable = Boolean(liveDef) && lockOf(c.id).unlocked;
 
               return (
                 <div
@@ -346,7 +358,7 @@ export const Headquarters: React.FC = () => {
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-charcoal-900 hover:bg-charcoal-800 text-parchment-300 border border-charcoal-700 text-xs"
                         >
                           <Lock className="w-3.5 h-3.5 text-brass-400" />
-                          ดูข้อมูลแฟ้ม
+                          ปิดผนึก • ดูข้อมูลแฟ้ม
                         </button>
                       )}
                     </div>
@@ -368,7 +380,28 @@ export const Headquarters: React.FC = () => {
               {previewSealed.title} ({previewSealed.englishTitle})
             </h3>
             <p className="text-sm text-parchment-200 leading-relaxed">{previewSealed.summary}</p>
-            <div className="flex justify-end">
+            {previewRequired && (
+              <div className="flex items-start gap-2 rounded-lg border border-brass-500/30 bg-charcoal-900/80 p-3 text-xs text-parchment-200">
+                <Lock className="w-4 h-4 text-brass-400 shrink-0 mt-0.5" />
+                <span>
+                  แฟ้มนี้จะเปิดเมื่อปิดคดี {previewRequired.caseNumber} "{previewRequired.title}" สำเร็จ
+                  หรือเปิด "โหมดเล่นอิสระ" ในหน้าตั้งค่า
+                </span>
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              {previewRequired && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreviewSealed(null);
+                    setScreen('settings');
+                  }}
+                  className="px-4 py-2 rounded-lg bg-charcoal-900 border border-charcoal-700 text-parchment-200 text-xs"
+                >
+                  ไปหน้าตั้งค่า
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setPreviewSealed(null)}

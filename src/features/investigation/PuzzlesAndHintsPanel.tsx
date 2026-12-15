@@ -1,16 +1,22 @@
 import React, { useState } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
   Eye,
   HelpCircle,
   KeyRound,
+  Lightbulb,
   Lock,
+  MessageCircle,
   ShieldCheck,
   Sparkles,
   Unlock,
 } from 'lucide-react';
 import { CaseDefinition, CaseProgressState } from '../../types/game';
 import { useGameStore } from '../../stores/useGameStore';
+import { useArchiveStore } from '../../stores/useArchiveStore';
+import { getArchiveDocument } from '../../data/archive';
+import { vigenereDecode } from '../../data/archive/solvers';
 import { audioEngine } from '../../services/audioEngine';
 
 interface Props {
@@ -30,12 +36,15 @@ export const PuzzlesAndHintsPanel: React.FC<Props> = ({ caseDef, progress }) => 
     openEvidenceViewer,
     setActiveTab,
   } = useGameStore();
+  const { openDocument } = useArchiveStore();
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [caesarShifts, setCaesarShifts] = useState<Record<string, number>>({});
+  const [vigenereKeys, setVigenereKeys] = useState<Record<string, string>>({});
+  const [xrefHintTier, setXrefHintTier] = useState<Record<string, number>>({});
   const [showHintDrawer, setShowHintDrawer] = useState(false);
 
-  const isRoleBlocked = settings.coopAsymmetricMode && activeDetectiveTurn !== 'D1';
+  const isRoleBlocked = settings.investigationMode === 'asymmetric' && activeDetectiveTurn !== 'D2';
 
   if (isRoleBlocked) {
     return (
@@ -44,18 +53,18 @@ export const PuzzlesAndHintsPanel: React.FC<Props> = ({ caseDef, progress }) => 
           <Lock className="w-7 h-7 text-brass-300" />
         </div>
         <h2 className="font-serif text-2xl text-parchment-50">
-          พื้นที่เฉพาะบทบาท: สายนิติเวชและห้องถอดรหัส ({settings.detectiveOneName})
+          พื้นที่เฉพาะบทบาท: นักวิเคราะห์หอจดหมายเหตุ & ห้องถอดรหัส ({settings.detectiveTwoName})
         </h2>
         <p className="text-sm text-parchment-300 leading-relaxed">
-          ในโหมดแบ่งบทบาท 2 คน มีเพียง <strong>{settings.detectiveOneName}</strong> เท่านั้นที่ใช้งานห้องแล็บถอดรหัส
-          ตู้เซฟ และคู่มือนิติเวชได้ ให้คู่หูสื่อสารเบาะแสจากภาคสนามให้ฟังเพื่อช่วยกันไขรหัส!
+          ในโหมดแบ่งบทบาท 2 คน มีเพียง <strong>{settings.detectiveTwoName}</strong> เท่านั้นที่ใช้งานหอจดหมายเหตุ
+          ห้องถอดรหัส และตู้เซฟได้ ให้ <strong>{settings.detectiveOneName}</strong> อ่านข้อมูลภาคสนามให้คู่หูฟังเพื่อเทียบค้นคำตอบร่วมกัน!
         </p>
         <button
           type="button"
-          onClick={() => setActiveDetectiveTurn('D1')}
+          onClick={() => setActiveDetectiveTurn('D2')}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brass-500 hover:bg-brass-400 text-charcoal-950 text-xs font-bold"
         >
-          ส่งเครื่องให้ {settings.detectiveOneName} เข้าห้องถอดรหัส
+          ส่งเครื่องให้ {settings.detectiveTwoName} เข้าห้องถอดรหัส
         </button>
       </div>
     );
@@ -258,8 +267,166 @@ export const PuzzlesAndHintsPanel: React.FC<Props> = ({ caseDef, progress }) => 
                   })}
                 </div>
 
+                {/* Cross-Reference Puzzle Guidance, Archive Doc Links & 3-Step Hints */}
+                {puzzle.type === 'cross-reference' && puzzle.crossReference && !isLocked && (
+                  <div className="rounded-xl bg-charcoal-950/90 border border-brass-500/35 p-3.5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-mono uppercase text-brass-300 font-semibold flex items-center gap-1.5">
+                        <BookOpen className="w-3.5 h-3.5" />
+                        ปริศนาเทียบข้อมูลหอจดหมายเหตุ ({puzzle.crossReference.kind})
+                      </span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-burgundy-800/70 text-parchment-100">
+                        FIELD × ARCHIVE
+                      </span>
+                    </div>
+
+                    {/* Reference Archive Document Links */}
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] text-parchment-400">เอกสารอ้างอิงในหอจดหมายเหตุ:</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {puzzle.crossReference.referenceDocumentIds.map((docId) => {
+                          const doc = getArchiveDocument(docId);
+                          return (
+                            <button
+                              key={docId}
+                              type="button"
+                              onClick={() => {
+                                openDocument(docId, 0);
+                                setActiveTab('archive');
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-charcoal-900 hover:bg-brass-500 hover:text-charcoal-950 border border-brass-500/45 text-xs font-mono text-brass-300 transition-colors"
+                            >
+                              <BookOpen className="w-3 h-3" />
+                              {docId}
+                              {doc ? ` • ${doc.title.slice(0, 22)}${doc.title.length > 22 ? '…' : ''}` : ''}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Analyst & Communication Briefings */}
+                    <div className="grid grid-cols-1 gap-2 text-xs">
+                      <div className="rounded-lg bg-charcoal-900/80 border border-charcoal-800 p-2.5 space-y-1">
+                        <div className="text-[10px] font-mono uppercase text-brass-300 font-semibold">
+                          ภารกิจนักวิเคราะห์หอจดหมายเหตุ ({settings.detectiveTwoName})
+                        </div>
+                        <ul className="list-disc pl-4 space-y-0.5 text-parchment-200 leading-relaxed">
+                          {puzzle.crossReference.analystBriefing.map((line, i) => (
+                            <li key={i}>{line}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="rounded-lg bg-charcoal-900/80 border border-brass-500/20 p-2.5 space-y-1">
+                        <div className="text-[10px] font-mono uppercase text-amber-300 font-semibold flex items-center gap-1">
+                          <MessageCircle className="w-3 h-3" />
+                          การสื่อสารระหว่างนักสืบ 2 คน
+                        </div>
+                        <ul className="list-disc pl-4 space-y-0.5 text-parchment-200 leading-relaxed">
+                          {puzzle.crossReference.communication.map((line, i) => (
+                            <li key={i}>{line}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    {/* Interactive Vigenère Decoder Helper for Cross-Reference Cipher Puzzles */}
+                    {puzzle.crossReference.kind === 'cipher' && (
+                      <div className="rounded-lg bg-charcoal-900/95 border border-brass-500/40 p-3 space-y-2">
+                        <div className="text-[11px] font-mono text-brass-300 font-semibold">
+                          เครื่องมือถอดรหัส Vigenère (เทียบตาราง Tabula Recta เล่ม 11)
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-[10px] font-mono text-parchment-400 mb-1">
+                              CIPHERTEXT
+                            </label>
+                            <div className="px-2.5 py-1.5 rounded bg-charcoal-950 border border-charcoal-700 font-mono text-xs text-amber-300 tracking-widest">
+                              {puzzle.cipherText ?? 'XORUHBJE'}
+                            </div>
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-mono text-parchment-400 mb-1">
+                              KEYWORD (จาก Dossier)
+                            </label>
+                            <input
+                              type="text"
+                              value={vigenereKeys[puzzle.id] ?? ''}
+                              onChange={(e) =>
+                                setVigenereKeys((prev) => ({
+                                  ...prev,
+                                  [puzzle.id]: e.target.value.toUpperCase(),
+                                }))
+                              }
+                              placeholder="พิมพ์คำกุญแจ..."
+                              className="w-full px-2.5 py-1.5 rounded bg-charcoal-950 border border-charcoal-700 font-mono text-xs uppercase text-parchment-50 focus:outline-none focus:border-brass-500"
+                            />
+                          </div>
+                        </div>
+                        {(vigenereKeys[puzzle.id] ?? '').trim().length > 0 && (
+                          <div className="flex items-center justify-between font-mono text-xs bg-charcoal-950 px-3 py-2 rounded border border-emerald-500/35">
+                            <span className="text-parchment-400">ผลลัพธ์การถอดรหัส:</span>
+                            <span className="text-emerald-300 font-bold tracking-[0.2em]">
+                              {vigenereDecode(
+                                puzzle.cipherText ?? 'XORUHBJE',
+                                vigenereKeys[puzzle.id]
+                              )}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Voluntary 3-Step Progressive Cross-Reference Hints */}
+                    {!isSolved && (
+                      <div className="pt-1 border-t border-charcoal-800 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-parchment-400 flex items-center gap-1">
+                            <Lightbulb className="w-3.5 h-3.5 text-brass-400" />
+                            คำใบ้เฉพาะปริศนาไขว้ ({xrefHintTier[puzzle.id] ?? 0}/3 ขั้น)
+                          </span>
+                          {(xrefHintTier[puzzle.id] ?? 0) < 3 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                audioEngine.playSfx('paper');
+                                setXrefHintTier((prev) => ({
+                                  ...prev,
+                                  [puzzle.id]: Math.min(3, (prev[puzzle.id] ?? 0) + 1),
+                                }));
+                              }}
+                              className="text-[11px] px-2.5 py-1 rounded bg-brass-500/15 hover:bg-brass-500 text-brass-300 hover:text-charcoal-950 transition-colors font-medium"
+                            >
+                              เปิดคำใบ้ขั้นที่ {(xrefHintTier[puzzle.id] ?? 0) + 1}
+                            </button>
+                          )}
+                        </div>
+                        {(xrefHintTier[puzzle.id] ?? 0) > 0 && (
+                          <div className="space-y-1.5">
+                            {puzzle.crossReference.hints
+                              .slice(0, xrefHintTier[puzzle.id] ?? 0)
+                              .map((hint, hIdx) => (
+                                <div
+                                  key={hIdx}
+                                  className="rounded-lg bg-charcoal-900 border border-brass-500/25 px-3 py-2 text-xs text-parchment-200 leading-relaxed"
+                                >
+                                  <span className="font-mono text-[10px] text-brass-400 mr-1.5">
+                                    [ขั้น {hIdx + 1}]
+                                  </span>
+                                  {hint}
+                                </div>
+                              ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Interactive Caesar Cipher Wheel Tool for any cipher puzzle with cipherText */}
-                {(puzzle.cipherText || puzzle.id === 'puzzle-cipher-vespera') && !isLocked && (
+                {((puzzle.cipherText && puzzle.type !== 'cross-reference') ||
+                  puzzle.id === 'puzzle-cipher-vespera') &&
+                  !isLocked && (
                   <div className="rounded-lg bg-charcoal-950/90 border border-brass-500/30 p-3.5 space-y-2.5">
                     {(() => {
                       const rawCipher = puzzle.cipherText ?? 'YHVSHUD';

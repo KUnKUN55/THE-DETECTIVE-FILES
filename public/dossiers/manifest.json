@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 1,
+  "contentHash": "ee3c1e54049541b3",
+  "generatedAt": "2026-12-15T12:25:05.738139+00:00",
+  "almanac": {
+    "file": "ASHFORD_ALMANAC.pdf",
+    "title": "The Ashford City Almanac (Vol. 1–20)",
+    "encrypted": false,
+    "pageCount": 38,
+    "sizeBytes": 1253821,
+    "volumes": [
+      {
+        "id": "ALM-01",
+        "reference": "AAL/VOL-01",
+        "title": "สมุดรายนามเมืองแอชฟอร์ด",
+        "startPage": 3,
+        "pageCount": 3
+      },
+      {
+        "id": "ALM-02",
+        "reference": "AAL/VOL-02",
+        "title": "คลังหนังสือพิมพ์ย้อนหลัง",
+        "startPage": 6,
+        "pageCount": 2
+      },
+      {
+        "id": "ALM-03",
+        "reference": "AAL/VOL-03",
+        "title": "คลังตารางเดินรถไฟ",
+        "startPage": 8,
+        "pageCount": 2
+      },
+      {
+        "id": "ALM-04",
+        "reference": "AAL/VOL-04",
+        "title": "สมุดโทรศัพท์แอชฟอร์ด",
+        "startPage": 10,
+        "pageCount": 3
+      },
+      {
+        "id": "ALM-05",
+        "reference": "AAL/VOL-05",
+        "title": "ทะเบียนราษฎร์",
+        "startPage": 13,
+        "pageCount": 1
+      },
+      {
+        "id": "ALM-06",
+        "reference": "AAL/VOL-06",
+        "title": "ทะเบียนการค้าและนิติบุคคล",
+        "startPage": 14,
+        "pageCount": 2
+      },
+      {
+        "id": "ALM-07",
+        "reference": "AAL/VOL-07",
+        "title": "คลังแบบอาคารและใบอนุญาต",
+        "startPage": 16,
+        "pageCount": 2
+      },
+      {
+        "id": "ALM-08",
+        "reference": "AAL/VOL-08",
+        "title": "แผนที่เมืองแอชฟอร์ด",
+        "startPage": 18,
+        "pageCount": 4
+      },
+      {
+        "id": "ALM-09",
+        "reference": "AAL/VOL-09",
+        "title": "บันทึกสภาพอากาศย้อนหลัง",
+        "startPage": 22,
+        "pageCount": 2
+      },
+      {
+        "id": "ALM-10",
+        "reference": "AAL/VOL-10",
+        "title": "คู่มืออ้างอิงลายมือและลายเซ็น",
+        "startPage": 24,
+        "pageCount": 1
+      },
+      {
+        "id": "ALM-11",
+        "reference": "AAL/VOL-11",
+        "title": "คู่มืออ้างอิงรหัสลับ",
+        "startPage": 25,
+        "pageCount": 2
+      },
+      {
+        "id": "ALM-12",
+        "reference": "AAL/VOL-12",
+        "title": "คู่มืออ้างอิงนิติเวช",
+        "startPage": 27,
+        "pageCount": 2
+      },
+      {
+        "id": "ALM-13",
+        "reference": "AAL/VOL-13",
+        "title": "คู่มืออ้างอิงห้องปฏิบัติการ",
+        "startPage": 29,
+        "pageCount": 2
+      },
+      {
+        "id": "ALM-14",
+        "reference": "AAL/VOL-14",
+        "title": "คู่มือพิสูจน์เอกสาร",
+        "startPage": 31,
+        "pageCount": 1
+      },
+      {
+        "id": "ALM-15",
+        "reference": "AAL/VOL-15",
+        "title": "ดัชนีเหตุการณ์ประวัติศาสตร์",
+        "startPage": 32,
+        "pageCount": 1
+      },
+      {
+        "id": "ALM-16",
+        "reference": "AAL/VOL-16",
+        "title": "ทะเบียนการคมนาคม",
+        "startPage": 33,
+        "pageCount": 2
+      },
+      {
+        "id": "ALM-17",
+        "reference": "AAL/VOL-17",
+        "title": "ทะเบียนบุคลากร",
+        "startPage": 35,
+        "pageCount": 1
+      },
+      {
+        "id": "ALM-18",
+        "reference": "AAL/VOL-18",
+        "title": "หอจดหมายเหตุมหาวิทยาลัย",
+        "startPage": 36,
+        "pageCount": 1
+      },
+      {
+        "id": "ALM-19",
+        "reference": "AAL/VOL-19",
+        "title": "หอจดหมายเหตุโรงพยาบาล",
+        "startPage": 37,
+        "pageCount": 1
+      },
+      {
+        "id": "ALM-20",
+        "reference": "AAL/VOL-20",
+        "title": "ทะเบียนอุตสาหกรรม",
+        "startPage": 38,
+        "pageCount": 1
+      }
+    ]
+  },
+  "documents": [
+    {
+      "id": "DOS-01",
+      "reference": "ACD/DOS-01",
+      "collection": "dossier",
+      "classification": "RESTRICTED",
+      "caseId": "case-01-locked-room",
+      "title": "ภาคผนวกนิติเวช",
+      "file": "DOS-01.pdf",
+      "encrypted": true,
+      "pageCount": 2,
+      "sizeBytes": 65091
+    },
+    {
+      "id": "DOS-02",
+      "reference": "ACD/DOS-02",
+      "collection": "dossier",
+      "classification": "RESTRICTED",
+      "caseId": "case-02-missing-letter",
+      "title": "จดหมายเหตุโต้ตอบย้อนหลัง",
+      "file": "DOS-02.pdf",
+      "encrypted": true,
+      "pageCount": 2,
+      "sizeBytes": 94697
+    },
+    {
+      "id": "DOS-03",
+      "reference": "ACD/DOS-03",
+      "collection": "dossier",
+      "classification": "RESTRICTED",
+      "caseId": "case-03-last-passenger",
+      "title": "ภาคผนวกตารางเดินรถไฟ",
+      "file": "DOS-03.pdf",
+      "encrypted": true,
+      "pageCount": 2,
+      "sizeBytes": 58026
+    },
+    {
+      "id": "DOS-04",
+      "reference": "ACD/DOS-04",
+      "collection": "dossier",
+      "classification": "CONFIDENTIAL",
+      "caseId": "case-04-false-identity",
+      "title": "ทะเบียนอัตลักษณ์บุคคล",
+      "file": "DOS-04.pdf",
+      "encrypted": true,
+      "pageCount": 2,
+      "sizeBytes": 56755
+    },
+    {
+      "id": "DOS-05",
+      "reference": "ACD/DOS-05",
+      "collection": "dossier",
+      "classification": "RESTRICTED",
+      "caseId": "case-05-forgotten-evidence",
+      "title": "ภาคผนวกหนังสือพิมพ์ย้อนหลัง",
+      "file": "DOS-05.pdf",
+      "encrypted": true,
+      "pageCount": 2,
+      "sizeBytes": 78801
+    },
+    {
+      "id": "DOS-06",
+      "reference": "ACD/DOS-06",
+      "collection": "dossier",
+      "classification": "CONFIDENTIAL",
+      "caseId": "case-06-silent-witness",
+      "title": "คลังคำให้การพยาน",
+      "file": "DOS-06.pdf",
+      "encrypted": true,
+      "pageCount": 1,
+      "sizeBytes": 58458
+    },
+    {
+      "id": "DOS-07",
+      "reference": "ACD/DOS-07",
+      "collection": "dossier",
+      "classification": "CONFIDENTIAL",
+      "caseId": "case-07-empty-office",
+      "title": "ทะเบียนนิติบุคคลเชิงลึก",
+      "file": "DOS-07.pdf",
+      "encrypted": true,
+      "pageCount": 1,
+      "sizeBytes": 52218
+    },
+    {
+      "id": "DOS-08",
+      "reference": "ACD/DOS-08",
+      "collection": "dossier",
+      "classification": "CONFIDENTIAL",
+      "caseId": "case-08-blackwood-legacy",
+      "title": "หอจดหมายเหตุตระกูลแบล็กวูด",
+      "file": "DOS-08.pdf",
+      "encrypted": true,
+      "pageCount": 1,
+      "sizeBytes": 60045
+    },
+    {
+      "id": "DOS-09",
+      "reference": "ACD/DOS-09",
+      "collection": "dossier",
+      "classification": "RESTRICTED",
+      "caseId": "case-09-false-alibi",
+      "title": "บันทึกสภาพอากาศและการคมนาคม",
+      "file": "DOS-09.pdf",
+      "encrypted": true,
+      "pageCount": 2,
+      "sizeBytes": 62439
+    },
+    {
+      "id": "DOS-10",
+      "reference": "ACD/DOS-10",
+      "collection": "dossier",
+      "classification": "CONFIDENTIAL",
+      "caseId": "case-10-archive",
+      "title": "คู่มือพิสูจน์เอกสาร — ภาคผนวกจัดประเภท",
+      "file": "DOS-10.pdf",
+      "encrypted": true,
+      "pageCount": 1,
+      "sizeBytes": 54881
+    },
+    {
+      "id": "DOS-11",
+      "reference": "ACD/DOS-11",
+      "collection": "dossier",
+      "classification": "CONFIDENTIAL",
+      "caseId": "case-11-connection",
+      "title": "ภาคผนวกรหัสลับ — ทะเบียนคำกุญแจที่ดักฟังได้",
+      "file": "DOS-11.pdf",
+      "encrypted": true,
+      "pageCount": 1,
+      "sizeBytes": 61985
+    },
+    {
+      "id": "DOS-12",
+      "reference": "ACD/DOS-12",
+      "collection": "dossier",
+      "classification": "CONFIDENTIAL",
+      "caseId": "case-12-final-truth",
+      "title": "คลังจดหมายเหตุประวัติศาสตร์ฉบับสุดท้าย",
+      "file": "DOS-12.pdf",
+      "encrypted": true,
+      "pageCount": 1,
+      "sizeBytes": 55543
+    },
+    {
+      "id": "SEAL-01",
+      "reference": "ACD/SEALED-01",
+      "collection": "sealed",
+      "classification": "SEALED",
+      "caseId": "case-01-locked-room",
+      "title": "บันทึกแนบลับของห้องชันสูตร 1979",
+      "file": "SEAL-01.pdf",
+      "encrypted": true,
+      "pageCount": 1,
+      "sizeBytes": 53114
+    },
+    {
+      "id": "SEAL-03",
+      "reference": "ACD/SEALED-03",
+      "collection": "sealed",
+      "classification": "SEALED",
+      "caseId": "case-03-last-passenger",
+      "title": "รายงานสอบสวนภายในการรถไฟสายเหนือ",
+      "file": "SEAL-03.pdf",
+      "encrypted": true,
+      "pageCount": 1,
+      "sizeBytes": 44562
+    },
+    {
+      "id": "SEAL-05",
+      "reference": "ACD/SEALED-05",
+      "collection": "sealed",
+      "classification": "SEALED",
+      "caseId": "case-05-forgotten-evidence",
+      "title": "รายงานการประชุมคณะกรรมการท่าเรือ พ.ย. 1979",
+      "file": "SEAL-05.pdf",
+      "encrypted": true,
+      "pageCount": 1,
+      "sizeBytes": 44201
+    },
+    {
+      "id": "SEAL-08",
+      "reference": "ACD/SEALED-08",
+      "collection": "sealed",
+      "classification": "SEALED",
+      "caseId": "case-08-blackwood-legacy",
+      "title": "จดหมายส่วนตัวของบาทหลวง 1932",
+      "file": "SEAL-08.pdf",
+      "encrypted": true,
+      "pageCount": 1,
+      "sizeBytes": 46011
+    },
+    {
+      "id": "SEAL-11",
+      "reference": "ACD/SEALED-11",
+      "collection": "sealed",
+      "classification": "SEALED",
+      "caseId": "case-11-connection",
+      "title": "แฟ้มดักฟังสายลับ SENTINEL",
+      "file": "SEAL-11.pdf",
+      "encrypted": true,
+      "pageCount": 1,
+      "sizeBytes": 53288
+    },
+    {
+      "id": "SEAL-12",
+      "reference": "ACD/SEALED-12",
+      "collection": "sealed",
+      "classification": "SEALED",
+      "caseId": "case-12-final-truth",
+      "title": "ปัจฉิมบท: หอจดหมายเหตุแอชฟอร์ดหลังปี 1994",
+      "file": "SEAL-12.pdf",
+      "encrypted": true,
+      "pageCount": 1,
+      "sizeBytes": 46869
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import './styles/fonts';
 import './styles/index.css';
 
 // Register offline-first Service Worker only in secure production origins with valid JS response

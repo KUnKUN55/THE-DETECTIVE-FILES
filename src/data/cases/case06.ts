@@ -304,7 +304,7 @@ export const CASE_06_SILENT_WITNESS: CaseDefinition = {
       age: 27,
       role: 'พยานปากเอกผู้ปิดปากเงียบ (Silent Key Witness)',
       occupation: 'นักเปียโนประจำเลานจ์ โรงแรมริเวอร์ไซด์',
-      portrait: PORTRAITS.womanSinger,
+      portrait: PORTRAITS.womanWitness,
       relationshipToVictim: 'พยานเพียงคนเดียวที่เห็นการทำร้าย วินเซนต์ คอลลินส์ ในห้องสวีท 504 เวลา 22:18 น.',
       biography:
         'นักเปียโนคลาสสิกฝีมือดีที่รับงานเล่นดนตรีประจำเลานจ์โรงแรมริเวอร์ไซด์เพื่อหาเงินส่งเสีย โทบี ชอว์ น้องชายวัย 19 ปีที่เรียนช่างภาพ เธอมักพกกล้องโพลารอยด์ของน้องชายติดตัวไว้เสมอ และในคืนวันที่ 29 พ.ย. เธอบังเอิญขึ้นไปชั้น 5 จนเห็นโฉมหน้าคนร้ายเต็มตา',
@@ -431,7 +431,7 @@ export const CASE_06_SILENT_WITNESS: CaseDefinition = {
       age: 34,
       role: 'พยานแขกห้อง 502 / ผู้ต้องสงสัยหลอก (Guest & Journalist)',
       occupation: 'นักข่าวสืบสวนอาวุโส หนังสือพิมพ์ Ashford Chronicle',
-      portrait: PORTRAITS.womanJournalist,
+      portrait: PORTRAITS.womanArchivist,
       relationshipToVictim: 'นัดหมายรับแฟ้มลับปี 1979 จากวินเซนต์ คอลลินส์ เวลา 22:30 น.',
       biography:
         'นักข่าวสายเจาะลึกแห่ง Ashford Chronicle ที่ติดตามแกะรอยคดีโกดัง 7 มาหลายปี คืนวันที่ 29 พ.ย. เธอเปิดห้องพัก 502 ติดกับห้องสวีท 504 เพื่อรอรับข้อมูลลับจากวินเซนต์ คอลลินส์ จนกลายเป็นคนแรกที่โทรแจ้งตำรวจ',
@@ -494,7 +494,7 @@ export const CASE_06_SILENT_WITNESS: CaseDefinition = {
       age: 59,
       role: 'พยานผู้ดูแลโรงแรม (Witness)',
       occupation: 'หัวหน้าเจ้าหน้าที่ต้อนรับ (Chief Concierge) โรงแรมริเวอร์ไซด์',
-      portrait: PORTRAITS.manAristocrat,
+      portrait: PORTRAITS.manGlassesScholar,
       relationshipToVictim: 'ผู้ดูแลระบบกุญแจและการเข้าพักของโรงแรมริเวอร์ไซด์มากว่า 25 ปี',
       biography:
         'เจ้าหน้าที่ต้อนรับรุ่นเก่าผู้จงรักภักดีต่อเกียรติยศของโรงแรมริเวอร์ไซด์ ไม่พอใจอย่างยิ่งที่ผู้จัดการกะดึก นิโคลัส เรดมอนด์ มักแอบรับแขกนิรนามเข้าห้องสวีท 504 โดยไม่ลงทะเบียนถูกต้อง',

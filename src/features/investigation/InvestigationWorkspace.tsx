@@ -10,6 +10,7 @@ import {
   Hourglass,
   KeyRound,
   LayoutDashboard,
+  Library,
   Lock,
   MessageSquare,
   Printer,
@@ -31,6 +32,8 @@ import { PuzzlesAndHintsPanel } from './PuzzlesAndHintsPanel';
 import { TimelinePanel } from '../timeline/TimelinePanel';
 import { NotebookPanel } from '../notebook/NotebookPanel';
 import { CaseResolutionPanel } from '../case-resolution/CaseResolutionPanel';
+import { ArchivePanel } from '../archive/ArchivePanel';
+import { FieldBriefingBoard } from '../archive/FieldBriefingBoard';
 import { ForensicManualModal } from '../../components/ForensicManualModal';
 import { PrintableDossierModal } from '../../components/PrintableDossierModal';
 
@@ -149,6 +152,12 @@ export const InvestigationWorkspace: React.FC = () => {
       hasAlert: readyPuzzlesCount > 0,
     },
     {
+      id: 'archive',
+      label: settings.investigationMode === 'physical' ? 'หอจดหมายเหตุ (พิมพ์/2P)' : 'หอจดหมายเหตุ',
+      icon: <Library className="w-4 h-4" />,
+      badge: settings.investigationMode === 'physical' ? 'PDF' : '38',
+    },
+    {
       id: 'timeline',
       label: 'ไทม์ไลน์',
       icon: <Clock className="w-4 h-4" />,
@@ -246,9 +255,11 @@ export const InvestigationWorkspace: React.FC = () => {
             <div
               className="flex items-center rounded-lg bg-charcoal-900 border border-brass-500/30 p-0.5 text-xs"
               title={
-                settings.coopAsymmetricMode
-                  ? 'โหมดแบ่งบทบาท: D1 สายนิติเวช/แล็บ • D2 สายภาคสนาม/สอบปากคำ'
-                  : 'สลับนักสืบที่กำลังบันทึกหรือปักหมุด'
+                settings.investigationMode === 'asymmetric'
+                  ? 'โหมดแบ่งบทบาท: D1 สายภาคสนาม/สอบปากคำ • D2 หอจดหมายเหตุ/ห้องถอดรหัส'
+                  : settings.investigationMode === 'physical'
+                    ? 'โหมดเอกสารพิมพ์/อุปกรณ์ที่ 2: เปิดหอจดหมายเหตุบนกระดาษหรือ #/archive'
+                    : 'สลับนักสืบที่กำลังบันทึกหรือปักหมุด'
               }
             >
               <Users className="w-3.5 h-3.5 text-brass-400 mx-1.5 hidden sm:block" />
@@ -262,7 +273,7 @@ export const InvestigationWorkspace: React.FC = () => {
                 }`}
               >
                 {settings.detectiveOneName}
-                {settings.coopAsymmetricMode ? ' (นิติเวช)' : ''}
+                {settings.investigationMode === 'asymmetric' ? ' (ภาคสนาม)' : ''}
               </button>
               <button
                 type="button"
@@ -274,7 +285,7 @@ export const InvestigationWorkspace: React.FC = () => {
                 }`}
               >
                 {settings.detectiveTwoName}
-                {settings.coopAsymmetricMode ? ' (ภาคสนาม)' : ''}
+                {settings.investigationMode === 'asymmetric' ? ' (หอจดหมายเหตุ)' : ''}
               </button>
             </div>
 
@@ -366,13 +377,21 @@ export const InvestigationWorkspace: React.FC = () => {
 
       {/* Main Active Panel */}
       <main className="flex-1 max-w-[1680px] w-full mx-auto p-4">
-        {activeTab === 'board' && <EvidenceBoard caseDef={caseDef} progress={progress} />}
+        {activeTab === 'board' && (
+          <div className="space-y-4">
+            <EvidenceBoard caseDef={caseDef} progress={progress} />
+            {(settings.investigationMode !== 'asymmetric' || activeDetectiveTurn === 'D1') && (
+              <FieldBriefingBoard caseDef={caseDef} progress={progress} compact />
+            )}
+          </div>
+        )}
         {activeTab === 'evidence' && <EvidencePanel caseDef={caseDef} progress={progress} />}
         {activeTab === 'map' && <InvestigationMap caseDef={caseDef} progress={progress} />}
         {activeTab === 'interrogation' && (
           <InterrogationPanel caseDef={caseDef} progress={progress} />
         )}
         {activeTab === 'puzzles' && <PuzzlesAndHintsPanel caseDef={caseDef} progress={progress} />}
+        {activeTab === 'archive' && <ArchivePanel caseDef={caseDef} progress={progress} />}
         {activeTab === 'timeline' && <TimelinePanel progress={progress} />}
         {activeTab === 'notebook' && <NotebookPanel caseDef={caseDef} progress={progress} />}
         {activeTab === 'resolution' && (
@@ -397,8 +416,8 @@ export const InvestigationWorkspace: React.FC = () => {
               </h2>
               <p className="text-xs text-parchment-300 leading-relaxed">
                 {pendingHandoffTo === 'D1'
-                  ? 'บทบาท: สายนิติเวชและห้องแล็บ — อ่านรายงานชันสูตร ไขรหัส และเล่าผลตรวจให้คู่หูฟัง'
-                  : 'บทบาท: สายภาคสนามและสอบปากคำ — ลงพื้นที่ตรวจค้น ซักค้านพยาน และเล่าพิรุธให้คู่หูฟัง'}
+                  ? 'บทบาท: สายภาคสนามและสอบปากคำ — ลงพื้นที่ตรวจค้น ซักค้านพยาน ตรวจสอบหลักฐาน และแจ้งข้อมูลภาคสนามให้คู่หูฟัง'
+                  : 'บทบาท: นักวิเคราะห์หอจดหมายเหตุ — ค้นคว้า Almanac 20 เล่ม, Dossier รายคดี และไขรหัสในห้องปริศนา'}
               </p>
             </div>
             <div className="flex justify-center gap-2 pt-2">

@@ -1,3 +1,4 @@
+import type { CrossReferenceSpec, InvestigationMode } from './archive';
 export type EvidenceCategory =
   | 'physical'
   | 'documentary'
@@ -203,7 +204,7 @@ export interface CityLocation {
 export interface PuzzleDefinition {
   id: string;
   title: string;
-  type: 'cipher' | 'safe' | 'forensic-time' | 'document-comparison';
+  type: 'cipher' | 'safe' | 'forensic-time' | 'document-comparison' | 'cross-reference';
   description: string;
   prompt: string;
   requiredEvidenceIds: string[];
@@ -215,6 +216,8 @@ export interface PuzzleDefinition {
   /** Optional interactive helper config */
   cipherText?: string;
   keypadLength?: number;
+  /** Asymmetric cross-reference puzzle: needs in-game field data AND the Ashford archive. */
+  crossReference?: CrossReferenceSpec;
 }
 
 export interface HintItem {
@@ -268,6 +271,15 @@ export interface ResolutionQuestion {
   explanation: string;
 }
 
+/** Inspector-mode pressure event, fired once when the investigation clock reaches atHour. */
+export interface PressureEvent {
+  id: string;
+  atHour: number;
+  title: string;
+  description: string;
+  tone: 'warning' | 'contradiction';
+}
+
 export interface CaseDefinition {
   id: string;
   caseNumber: string;
@@ -299,6 +311,8 @@ export interface CaseDefinition {
   obraDinnSlots?: ObraDinnSlot[];
   /** Interactive final crime scene spatial/time reconstruction */
   sceneReconstruction?: SceneReconstructionSpec;
+  /** Inspector-mode pressure events (case-specific, fired at hour 8 and 16) */
+  pressureEvents?: PressureEvent[];
   /** Carryover intel unlocked for subsequent campaign cases upon closing this case */
   carryoverReward?: {
     id: string;
@@ -445,7 +459,10 @@ export interface GameSettings {
   detectiveTwoName: string;
   language: 'th' | 'th-en';
   difficultyMode: DifficultyMode;
-  coopAsymmetricMode: boolean;
+  /** full-coop: everything in-game • asymmetric: hot-seat roles (A field / B archive) • physical: archive on paper or a second device */
+  investigationMode: InvestigationMode;
+  /** Open every case regardless of campaign order (default: off = cases unlock in order) */
+  campaignFreePlay: boolean;
 }
 
 export interface SaveSlotSnapshot {
@@ -482,4 +499,5 @@ export type WorkspaceTab =
   | 'puzzles'
   | 'timeline'
   | 'notebook'
+  | 'archive'
   | 'resolution';

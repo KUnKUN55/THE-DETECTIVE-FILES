@@ -189,21 +189,66 @@ export const SettingsScreen: React.FC = () => {
             ))}
           </div>
 
-          <label className="flex items-start justify-between gap-4 p-4 rounded-xl bg-charcoal-950/85 border border-brass-500/30 cursor-pointer">
+          <div className="p-4 rounded-xl bg-charcoal-950/85 border border-brass-500/30 space-y-3">
             <div className="space-y-1">
               <div className="text-sm font-semibold text-brass-300">
-                เปิดโหมดแบ่งบทบาท 2 นักสืบ + ข้อมูลลับเฉพาะคน (Asymmetric Hot-Seat Co-op)
+                โหมดความร่วมมือและหอจดหมายเหตุ (Investigation & Archive Mode)
               </div>
               <p className="text-xs text-parchment-300/85 leading-relaxed">
-                • <strong>{settings.detectiveOneName} (สายนิติเวช):</strong> อ่านรายงานชันสูตร/แล็บ, ห้องถอดรหัส และบันทึกแล็บลับได้คนเดียว
-                <br />• <strong>{settings.detectiveTwoName} (สายภาคสนาม):</strong> ลงพื้นที่ตรวจค้น, สอบปากคำซักค้าน และอ่านภาษากายลับพยานได้คนเดียว
-                <br />• สลับตาเล่นผ่านม่านความเป็นส่วนตัว &quot;ส่งเครื่องให้คู่หู&quot; (แนว Keep Talking and Nobody Explodes)
+                เลือกรูปแบบการสืบสวน 2 คนร่วมกับคลังเอกสารอ้างอิง <strong>Ashford Almanac &amp; Dossiers</strong>
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {(
+                [
+                  {
+                    id: 'full-coop',
+                    title: 'Full Co-op (หน้าจอเดียวร่วมกัน)',
+                    desc: 'ทั้งคู่เข้าถึงได้ครบทุกแท็บ ทั้งภาคสนาม หอจดหมายเหตุ และห้องไขปริศนาโดยไม่ล็อกบทบาท',
+                  },
+                  {
+                    id: 'asymmetric',
+                    title: 'Asymmetric (แบ่งบทบาท Hot-Seat)',
+                    desc: `${settings.detectiveOneName} = สายภาคสนาม (แผนที่, สอบปากคำ, หลักฐาน) • ${settings.detectiveTwoName} = นักวิเคราะห์หอจดหมายเหตุ (Archive, ห้องปริศนา) สลับตาผ่านม่านความเป็นส่วนตัว`,
+                  },
+                  {
+                    id: 'physical',
+                    title: 'Physical / 2nd Device (กระดาษหรือแท็บเล็ต)',
+                    desc: 'เปิดหอจดหมายเหตุบนอุปกรณ์ที่สอง (#/archive) หรือพิมพ์ PDF วางบนโต๊ะ ส่วนแท็บ Archive ในเกมจะเป็นศูนย์พิมพ์และรหัสผ่าน',
+                  },
+                ] as const
+              ).map((inv) => (
+                <button
+                  key={inv.id}
+                  type="button"
+                  onClick={() => updateSettings({ investigationMode: inv.id })}
+                  className={`text-left p-3.5 rounded-xl border transition-all space-y-1 ${
+                    settings.investigationMode === inv.id
+                      ? 'bg-burgundy-800/45 border-brass-400 ring-1 ring-brass-400/50'
+                      : 'bg-charcoal-900/75 border-charcoal-800 hover:border-brass-500/45'
+                  }`}
+                >
+                  <div className="font-semibold text-xs text-parchment-50">{inv.title}</div>
+                  <p className="text-[11px] text-parchment-300/85 leading-relaxed">{inv.desc}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="flex items-start justify-between gap-4 p-4 rounded-xl bg-charcoal-950/85 border border-charcoal-800 cursor-pointer">
+            <div className="space-y-1">
+              <div className="text-sm font-semibold text-parchment-100">
+                โหมดเล่นอิสระ (เปิดแฟ้มคดีทั้ง 12 คดีโดยไม่ต้องเล่นตามลำดับ)
+              </div>
+              <p className="text-xs text-parchment-300/85 leading-relaxed">
+                ปกติแฟ้มคดีจะเปิดทีละคดีเมื่อปิดคดีก่อนหน้าสำเร็จ เพราะแต่ละคดีต่อเนื่องจากคดีก่อน
+                เปิดตัวเลือกนี้หากต้องการเลือกเล่นคดีใดก็ได้ (อาจเจอเนื้อหาที่เปิดเผยเรื่องราวของคดีก่อนหน้า)
               </p>
             </div>
             <input
               type="checkbox"
-              checked={settings.coopAsymmetricMode}
-              onChange={(e) => updateSettings({ coopAsymmetricMode: e.target.checked })}
+              checked={settings.campaignFreePlay}
+              onChange={(e) => updateSettings({ campaignFreePlay: e.target.checked })}
               className="accent-brass-500 w-5 h-5 mt-1 shrink-0"
             />
           </label>

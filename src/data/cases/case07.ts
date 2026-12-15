@@ -244,7 +244,7 @@ export const CASE_07_EMPTY_OFFICE: CaseDefinition = {
       age: 57,
       role: 'ผู้ต้องสงสัยหลัก (Prime Suspect)',
       occupation: 'รองผู้อำนวยการธนาคารเอกชนแวนเดอร์บิลต์-แอชฟอร์ด',
-      portrait: PORTRAITS.manAristocrat,
+      portrait: PORTRAITS.manPrisoner,
       relationshipToVictim: 'ผู้บังคับบัญชาของมาร์คัส สเตอร์ลิง และผู้ดูแลบัญชี Vespera Trust',
       biography:
         'ทายาทสายรองของตระกูลนายธนาคารผู้มั่งคั่ง เย่อหยิ่งในอำนาจการเงินและรับหน้าที่เป็น "นายธนาคารประจำตัว" ของ The Ashford Syndicate คอยฟอกเงินและโอนค่าปิดปากผ่านบัญชี Vespera Maritime Trust ตั้งแต่ปี 1979',

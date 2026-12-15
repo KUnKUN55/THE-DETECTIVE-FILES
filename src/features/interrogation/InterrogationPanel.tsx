@@ -76,8 +76,8 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
     [caseDef.evidence, progress.discoveredEvidenceIds]
   );
 
-  // Asymmetric 2-Player Role Gate: Detective 2 leads Field & Interrogation!
-  const isRoleBlocked = settings.coopAsymmetricMode && activeDetectiveTurn !== 'D2';
+  // Asymmetric 2-Player Role Gate: Detective 1 leads Field & Interrogation!
+  const isRoleBlocked = settings.investigationMode === 'asymmetric' && activeDetectiveTurn !== 'D1';
 
   const stakesEnabled = settings.difficultyMode !== 'rookie';
   const mistakes = (progress.witnessMistakes ?? {})[character.id] ?? 0;
@@ -192,19 +192,19 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
           <Lock className="w-7 h-7 text-rose-300" />
         </div>
         <h2 className="font-serif text-2xl text-parchment-50">
-          พื้นที่เฉพาะบทบาท: สายภาคสนามและสอบปากคำ ({settings.detectiveTwoName})
+          พื้นที่เฉพาะบทบาท: สายภาคสนามและสอบปากคำ ({settings.detectiveOneName})
         </h2>
         <p className="text-sm text-parchment-300 leading-relaxed">
-          ในโหมดแบ่งบทบาท 2 คน (Asymmetric Co-op) มีเพียง <strong>{settings.detectiveTwoName}</strong>{' '}
+          ในโหมดแบ่งบทบาท 2 คน (Asymmetric Co-op) มีเพียง <strong>{settings.detectiveOneName}</strong>{' '}
           เท่านั้นที่สามารถเข้าห้องสอบปากคำ ซักค้านพยาน และอ่านบันทึกพฤติกรรมลับของพยานได้
-          ส่วน <strong>{settings.detectiveOneName}</strong> รับผิดชอบด้านนิติเวชและห้องถอดรหัส
+          ส่วน <strong>{settings.detectiveTwoName}</strong> รับผิดชอบหอจดหมายเหตุและห้องถอดรหัส
         </p>
         <button
           type="button"
-          onClick={() => setActiveDetectiveTurn('D2')}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-burgundy-700 hover:bg-burgundy-600 text-parchment-50 text-xs font-bold"
+          onClick={() => setActiveDetectiveTurn('D1')}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brass-500 hover:bg-brass-400 text-charcoal-950 text-xs font-bold"
         >
-          ส่งเครื่องให้ {settings.detectiveTwoName} เข้าสอบปากคำ
+          ส่งเครื่องให้ {settings.detectiveOneName} เข้าสอบปากคำ
         </button>
       </div>
     );
@@ -383,20 +383,20 @@ export const InterrogationPanel: React.FC<Props> = ({ caseDef, progress }) => {
           </div>
         )}
 
-        {/* Asymmetric 2-Player Secret Field Impression (D2 Eyes Only) */}
-        {settings.coopAsymmetricMode && activeDetectiveTurn === 'D2' && (
+        {/* Asymmetric 2-Player Secret Field Impression (D1 Eyes Only) */}
+        {settings.investigationMode === 'asymmetric' && activeDetectiveTurn === 'D1' && (
           <div className="rounded-xl bg-burgundy-950/40 border border-burgundy-500/45 p-3.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-mono text-rose-200 flex items-center gap-1.5 font-semibold">
                 <EyeOff className="w-3.5 h-3.5" />
-                บันทึกภาษากายลับเฉพาะ {settings.detectiveTwoName} (เล่าให้คู่หูฟังด้วยปากเปล่า!)
+                บันทึกภาษากายลับเฉพาะ {settings.detectiveOneName} (เล่าให้ฝ่ายหอจดหมายเหตุฟังด้วยปากเปล่า!)
               </span>
               <button
                 type="button"
                 onClick={() => setShowD2SecretImpression((v) => !v)}
                 className="px-2.5 py-1 rounded bg-burgundy-800 hover:bg-burgundy-700 text-[11px] text-parchment-50 font-semibold"
               >
-                {showD2SecretImpression ? 'ซ่อนบันทึก' : 'เปิดอ่านเฉพาะ D2'}
+                {showD2SecretImpression ? 'ซ่อนบันทึก' : 'เปิดอ่านเฉพาะ D1'}
               </button>
             </div>
             {showD2SecretImpression && (

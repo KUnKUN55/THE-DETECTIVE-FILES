@@ -13,6 +13,7 @@ import {
 } from '../caseEngine';
 import { validateSaveFile } from '../storageService';
 import { CaseProgressState } from '../../types/game';
+import { SIGNATURE_PORTRAITS } from '../../utils/portraitCatalog';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
@@ -54,6 +55,33 @@ describe('THE DETECTIVE FILES — Full 12-Case Campaign Automated QA', () => {
     expect(getNextCaseId('case-01-locked-room')).toBe('case-02-missing-letter');
     expect(getNextCaseId('case-11-connection')).toBe('case-12-final-truth');
     expect(getNextCaseId('case-12-final-truth')).toBeNull();
+  });
+
+  it('keeps portraits consistent: unique per case, stable per person, signature faces never reused', () => {
+    const signatureOwners = new Map<string, Set<string>>();
+    const portraitByPerson = new Map<string, Set<string>>();
+    const signatureFiles = new Set<string>(Object.values(SIGNATURE_PORTRAITS));
+
+    for (const c of ALL_CASES_LIST) {
+      const inCase = c.characters.map((ch) => ch.portrait);
+      expect(new Set(inCase).size, `${c.caseNumber} reuses a portrait`).toBe(inCase.length);
+
+      for (const ch of c.characters) {
+        if (!portraitByPerson.has(ch.englishName)) portraitByPerson.set(ch.englishName, new Set());
+        portraitByPerson.get(ch.englishName)!.add(ch.portrait);
+        if (signatureFiles.has(ch.portrait)) {
+          if (!signatureOwners.has(ch.portrait)) signatureOwners.set(ch.portrait, new Set());
+          signatureOwners.get(ch.portrait)!.add(ch.englishName);
+        }
+      }
+    }
+
+    for (const [person, files] of portraitByPerson) {
+      expect([...files], `${person} changes portrait between cases`).toHaveLength(1);
+    }
+    for (const [file, owners] of signatureOwners) {
+      expect([...owners], `${file} is shared by different people`).toHaveLength(1);
+    }
   });
 
   it('enforces Case Resolution lock gate and Obra Dinn batch-of-3 verification', () => {

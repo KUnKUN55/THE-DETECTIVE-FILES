@@ -1,8 +1,11 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useGameStore } from './stores/useGameStore';
 import { MainMenu } from './features/main-menu/MainMenu';
 import { ToastHost } from './components/ToastHost';
 
+const ArchiveReaderApp = lazy(() =>
+  import('./features/archive/ArchiveReaderApp').then((m) => ({ default: m.ArchiveReaderApp }))
+);
 const Headquarters = lazy(() =>
   import('./features/headquarters/Headquarters').then((m) => ({ default: m.Headquarters }))
 );
@@ -28,12 +31,34 @@ const LoadingFallback: React.FC = () => (
   </div>
 );
 
+function isArchiveHash(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.hash.toLowerCase().startsWith('#/archive');
+}
+
 export const App: React.FC = () => {
   const { hydrated, screen, hydrate } = useGameStore();
+  const [archiveRoute, setArchiveRoute] = useState<boolean>(isArchiveHash);
 
   useEffect(() => {
-    hydrate();
-  }, [hydrate]);
+    const onHashChange = () => setArchiveRoute(isArchiveHash());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    if (!archiveRoute) {
+      hydrate();
+    }
+  }, [archiveRoute, hydrate]);
+
+  if (archiveRoute) {
+    return (
+      <Suspense fallback={<LoadingFallback />}>
+        <ArchiveReaderApp />
+      </Suspense>
+    );
+  }
 
   if (!hydrated) {
     return (

@@ -204,7 +204,7 @@ export const CASE_12_FINAL_TRUTH: CaseDefinition = {
       age: 68,
       role: 'ผู้ต้องสงสัยสูงสุด (THE ARCHITECT)',
       occupation: 'ประธานคณะกรรมการพิพิธภัณฑ์แอชฟอร์ด และผู้นำตระกูลผู้ก่อตั้งลำดับที่ 1',
-      portrait: PORTRAITS.manAristocrat,
+      portrait: PORTRAITS.manBeardedWarm,
       relationshipToVictim: 'ผู้บงการสูงสุดของ The Ashford Syndicate ตลอด 15 ปี และผู้ล็อกดาวน์ห้องนิรภัยขังสารวัตรเกรย์',
       biography:
         'ทายาทผู้ทรงอิทธิพลแห่ง House Ashworth ตระกูลผู้ก่อตั้งลำดับที่ 1 ของเมืองแอชฟอร์ด ภายนอกคือขุนนางนักการกุศลและประธานบอร์ดพิพิธภัณฑ์ที่ชาวเมืองเคารพนับถือ ทว่าเบื้องหลังคือ "THE ARCHITECT" หัวหน้าใหญ่ของ The Ashford Syndicate ผู้สั่งวางเพลิงโกดัง 7 ปี 1979 เพื่อกลบหนี้และกวาดซื้อท่าเรือ ก่อตั้ง Vespera Trust และชักใยอาชญากรรมตลอด 11 คดีที่ผ่านมา!',

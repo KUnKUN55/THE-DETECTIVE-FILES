@@ -22,3 +22,9 @@ pnpm-debug.log*
 .env
 .env.*
 !.env.example
+
+# TypeScript incremental build cache
+*.tsbuildinfo
+
+# Temporary dossier HTML/PDF build cache
+.cache-dossiers/

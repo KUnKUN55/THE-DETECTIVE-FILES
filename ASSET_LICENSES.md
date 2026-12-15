@@ -22,13 +22,14 @@
 | `portrait-crane.jpg` | ภาพถ่าย ดร. มาร์ติน เครน | Original AI-Generated Asset for this Project |
 | `portrait-henry.jpg` | ภาพถ่าย เฮนรี วอลช์ | Original AI-Generated Asset for this Project |
 | `portrait-clara.jpg` | ภาพถ่าย คลาร่า แวนซ์ | Original AI-Generated Asset for this Project |
-| `portrait-lucy.svg` | ภาพสเก็ตช์พยาน ลูซี ธอร์น (Archival Witness Plate) | Original Vector Artwork for this Project |
+| `portrait-lucy.jpg` | ภาพถ่าย ลูซี ธอร์น | Original AI-Generated Asset for this Project |
 | `portrait-mercer.jpg` | ภาพถ่าย โธมัส เมอร์เซอร์ | Original AI-Generated Asset for this Project |
 | `railway-station-noir.jpg` | สถานีรถไฟเก่าแอชฟอร์ดยามค่ำคืน (Case 03 & 09) | Original AI-Generated Asset for this Project |
 | `royal-theatre-noir.jpg` | โรงละครหลวงแอชฟอร์ด (Case 09) | Original AI-Generated Asset for this Project |
 | `archives-museum-noir.jpg` | หอจดหมายเหตุและพิพิธภัณฑ์แอชฟอร์ด (Case 10 & 12) | Original AI-Generated Asset for this Project |
 | `logo-emblem.svg` / `favicon.svg` | โลโก้ตราประจำเกม THE DETECTIVE FILES (แว่นขยายทองเหลือง รูกุญแจ ปากกาหมึกซึม และตราครั่ง) | Original Vector Artwork for this Project |
-| `portraitCatalog.ts` | ภาพบุคคลแนว Editorial Noir SVG สำหรับตัวละครคดี 02–12 | Original Procedural Vector Artwork for this Project |
+| `portrait-inspector-gray.jpg`, `portrait-hargraves.jpg`, `portrait-evelyn-ross.jpg` | ภาพถ่ายตัวละครหลักที่กลับมาหลายคดี (ใช้กับคนนั้นคนเดียว) | Original AI-Generated Asset for this Project |
+| `portrait-man-*.jpg`, `portrait-woman-*.jpg` | คลังภาพบุคคลทั่วไป 9 ภาพสำหรับตัวละครคดี 02–12 (ไม่ซ้ำกันภายในคดีเดียว แต่ใช้ซ้ำข้ามคดี ดู `src/utils/portraitCatalog.ts`) | Original AI-Generated Asset for this Project |
 
 ### Archival Documentary Evidence & Floorplans
 เอกสารหลักฐานที่มีข้อความทั้งหมด (พินัยกรรม Codicil, สำเนาคาร์บอน, รายงานชันสูตร, ผลพิษวิทยา, บันทึกสายโทรศัพท์, ใบเสร็จ, ข่าวตัดหนังสือพิมพ์ปี 1979, แผนผังสถาปัตยกรรมคฤหาสน์, สมุดบัญชีลับ) ถูกสร้างด้วยระบบ **HTML/SVG Archival Document Renderer** เฉพาะของโปรเจกต์ เพื่อให้ตัวอักษรภาษาไทยและอังกฤษคมชัด 100% และซูมตรวจสอบจุดพิรุธได้จริง
@@ -46,8 +47,14 @@
 
 ## 3. Typography & Icons
 
-- **IBM Plex Sans Thai** — SIL Open Font License (OFL) 1.1 (via Google Fonts / system fallback)
-- **Noto Sans Thai** — SIL Open Font License (OFL) 1.1
-- **Cormorant Garamond** — SIL Open Font License (OFL) 1.1
-- **IBM Plex Mono** — SIL Open Font License (OFL) 1.1
+- **IBM Plex Sans Thai** — SIL Open Font License (OFL) 1.1 (self-hosted ผ่านแพ็กเกจ `@fontsource/ibm-plex-sans-thai` บันเดิลในเกมและฝังลงชุด PDF Dossiers ใช้งานออฟไลน์ได้ 100%)
+- **Noto Sans Thai** — SIL Open Font License (OFL) 1.1 (fallback font)
+- **Cormorant Garamond** — SIL Open Font License (OFL) 1.1 (self-hosted ผ่าน `@fontsource/cormorant-garamond`)
+- **IBM Plex Mono** — SIL Open Font License (OFL) 1.1 (self-hosted ผ่าน `@fontsource/ibm-plex-mono`)
 - **Lucide Icons** (`lucide-react`) — ISC License
+
+---
+
+## 4. Printable Archival PDFs (`public/dossiers/`)
+
+ชุดไฟล์ PDF ใน `public/dossiers/` ทั้ง 19 ไฟล์ (`ASHFORD_ALMANAC.pdf` รวมเล่ม 1–20 + `DOS-01.pdf` ถึง `DOS-12.pdf` + `SEAL-01.pdf` ถึง `SEAL-12.pdf`) และ `manifest.json` เป็นผลงานต้นฉบับของโปรเจกต์ที่สร้างขึ้นอัตโนมัติจากแหล่งข้อมูลเดียวใน `src/data/archive/` ผ่านคอมโพเนนต์ React `DocumentPage`, Microsoft Edge Headless Print-to-PDF, และ `pypdf` (BSD-3-Clause License) สำหรับรวมเล่ม สร้างบุ๊กมาร์ก และเข้ารหัส AES-256 โดยฝังฟอนต์โอเพนซอร์ส SIL OFL 1.1 ลงในเอกสารทั้งหมด

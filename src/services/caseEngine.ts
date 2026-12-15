@@ -3,6 +3,7 @@ import {
   CaseProgressState,
   CityLocation,
   LocationInspectionPoint,
+  PressureEvent,
   PuzzleDefinition,
   ResolutionSubmission,
 } from '../types/game';
@@ -429,4 +430,66 @@ export function validateCaseContent(
       unreachableEvidenceIds,
     },
   };
+}
+
+/**
+ * Campaign gating: a case opens once the case before it (campaign order) is closed.
+ * The first case is always open. A case that already has saved progress stays open,
+ * so older saves made before gating existed are never locked out. Free Play opens all.
+ */
+export function getCaseLockStatus(
+  caseId: string,
+  orderedCaseIds: string[],
+  cases: Record<string, CaseProgressState | undefined>,
+  freePlay: boolean
+): { unlocked: boolean; requiredCaseId: string | null } {
+  const idx = orderedCaseIds.indexOf(caseId);
+  if (idx === -1) return { unlocked: false, requiredCaseId: null };
+  if (idx === 0 || freePlay || cases[caseId]) return { unlocked: true, requiredCaseId: null };
+  const previousId = orderedCaseIds[idx - 1];
+  return {
+    unlocked: Boolean(cases[previousId]?.closed),
+    requiredCaseId: previousId,
+  };
+}
+
+/** Used when a case has no pressureEvents of its own. */
+export const DEFAULT_PRESSURE_EVENTS: PressureEvent[] = [
+  {
+    id: 'day2-superintendent',
+    atHour: 8,
+    title: 'เหตุการณ์กดดัน (วันที่ 2): ผู้กำกับการเร่งรัดจับกุม!',
+    description:
+      'ผู้กำกับการเตรียมออกหมายจับผู้ต้องสงสัยหลัก — เวลาสืบสวนเหลือ 16 ชั่วโมง กรุณาเร่งหาหลักฐานหักล้าง!',
+    tone: 'warning',
+  },
+  {
+    id: 'day3-shredding',
+    atHour: 16,
+    title: 'เหตุการณ์กดดัน (วันที่ 3): คนร้ายเริ่มทำลายร่องรอย!',
+    description:
+      'สายข่าวแจ้งความเคลื่อนไหวผิดปกติในห้องเอกสาร — เหลือเวลาสืบสวนวันสุดท้าย (8 ชั่วโมง)!',
+    tone: 'contradiction',
+  },
+];
+
+/**
+ * Returns pressure events that become due when the clock reaches `hoursUsed`.
+ * Saves made before case-specific events existed stored the generic IDs
+ * ('day2-superintendent' / 'day3-shredding'); those count as already fired for
+ * the event at the same hour, so an old save never sees the warning twice.
+ */
+export function getDuePressureEvents(
+  caseDef: CaseDefinition,
+  hoursUsed: number,
+  alreadyTriggered: string[]
+): PressureEvent[] {
+  const events = caseDef.pressureEvents?.length ? caseDef.pressureEvents : DEFAULT_PRESSURE_EVENTS;
+  const fired = new Set(alreadyTriggered);
+  const legacyHours = new Set(
+    DEFAULT_PRESSURE_EVENTS.filter((e) => fired.has(e.id)).map((e) => e.atHour)
+  );
+  return events
+    .filter((e) => hoursUsed >= e.atHour && !fired.has(e.id) && !legacyHours.has(e.atHour))
+    .sort((a, b) => a.atHour - b.atHour);
 }
